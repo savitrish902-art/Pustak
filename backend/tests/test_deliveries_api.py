@@ -127,6 +127,9 @@ def test_delivery_partner_workflow_and_otp():
     assert accept_resp.status_code == 200
     assert accept_resp.json()["status"] == "out_for_delivery"
     assert accept_resp.json()["delivery_partner_id"] is not None
+    # OTPs must NEVER be exposed to delivery partners
+    assert accept_resp.json()["delivery_otp"] is None
+    assert accept_resp.json()["return_otp"] is None
 
     # 6b. Second Delivery Partner must NOT see or verify Driver 1's active delivery
     client.post("/api/v1/auth/register", json={
@@ -144,7 +147,13 @@ def test_delivery_partner_workflow_and_otp():
     driver1_runs = client.get("/api/v1/deliveries/active-run", headers=headers_driver).json()
     driver2_runs = client.get("/api/v1/deliveries/active-run", headers=headers_driver2).json()
     assert len(driver1_runs) == 1
+    assert driver1_runs[0]["delivery_otp"] is None
+    assert driver1_runs[0]["return_otp"] is None
     assert len(driver2_runs) == 0
+
+    # Reader still sees their own Delivery OTP
+    reader_rentals = client.get("/api/v1/rentals/my-rentals", headers=headers_reader).json()
+    assert reader_rentals[0]["delivery_otp"] == reader_delivery_otp
 
     other_driver_otp = client.post(f"/api/v1/deliveries/{rental_id}/verify-otp", json={
         "otp_code": reader_delivery_otp
@@ -168,3 +177,5 @@ def test_delivery_partner_workflow_and_otp():
     assert activated_order["status"] == "active"
     assert activated_order["start_date"] is not None
     assert activated_order["due_date"] is not None
+    assert activated_order["delivery_otp"] is None
+    assert activated_order["return_otp"] is None

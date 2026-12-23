@@ -32,8 +32,8 @@ export interface RentalOrder {
   refund_amount: number;
   status: RentalStatus;
   delivery_address: string;
-  delivery_otp: string;
-  return_otp: string;
+  delivery_otp?: string | null;
+  return_otp?: string | null;
   start_date?: string | null;
   due_date?: string | null;
   returned_date?: string | null;

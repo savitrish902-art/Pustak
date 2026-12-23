@@ -77,7 +77,7 @@ def accept_and_pickup_delivery(
     db.commit()
     db.refresh(rental)
 
-    return format_rental_response(rental)
+    return format_rental_response(rental, include_otps=False)
 
 
 @router.post("/{rental_id}/verify-otp", response_model=RentalResponse)
@@ -128,7 +128,7 @@ def verify_doorstep_otp(
     db.commit()
     db.refresh(rental)
 
-    return format_rental_response(rental)
+    return format_rental_response(rental, include_otps=False)
 
 
 @router.get("/active-run", response_model=List[RentalResponse])
@@ -147,4 +147,4 @@ def get_my_active_deliveries(
         )
         .all()
     )
-    return [format_rental_response(r) for r in rentals]
+    return [format_rental_response(r, include_otps=False) for r in rentals]

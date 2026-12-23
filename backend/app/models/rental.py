@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone, timedelta
 import enum
-import random
+import secrets
 from sqlalchemy import Column, String, Integer, Float, DateTime, ForeignKey, Enum
 from sqlalchemy.orm import relationship
 from app.db.session import Base
@@ -20,8 +20,8 @@ class RentalStatus(str, enum.Enum):
 
 
 def generate_otp() -> str:
-    """Generate a secure 4-digit numeric OTP string."""
-    return f"{random.randint(1000, 9999)}"
+    """Generate a cryptographically secure 4-digit numeric OTP string."""
+    return f"{secrets.randbelow(9000) + 1000}"
 
 
 class Rental(Base):

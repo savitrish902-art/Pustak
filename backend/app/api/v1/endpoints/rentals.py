@@ -14,9 +14,15 @@ from app.schemas.rental import RentalCreate, RentalResponse
 router = APIRouter(prefix="/rentals", tags=["Rentals & Orders"])
 
 
-def format_rental_response(rental: Rental) -> RentalResponse:
-    """Helper to populate book and library display metadata on rental response."""
+def format_rental_response(rental: Rental, include_otps: bool = True) -> RentalResponse:
+    """Helper to populate book and library display metadata on rental response.
+    Set include_otps=False when returning rental data to roles that must not see OTPs
+    (such as delivery partners).
+    """
     res = RentalResponse.model_validate(rental)
+    if not include_otps:
+        res.delivery_otp = None
+        res.return_otp = None
     if rental.inventory and rental.inventory.book:
         res.book_title = rental.inventory.book.title
         res.book_author = rental.inventory.book.author
@@ -116,7 +122,7 @@ def get_my_rentals(
         .order_by(Rental.created_at.desc())
         .all()
     )
-    return [format_rental_response(r) for r in rentals]
+    return [format_rental_response(r, include_otps=True) for r in rentals]
 
 
 @router.get("/library-orders", response_model=List[RentalResponse])
@@ -140,7 +146,7 @@ def get_library_orders(
         .order_by(Rental.created_at.desc())
         .all()
     )
-    return [format_rental_response(r) for r in rentals]
+    return [format_rental_response(r, include_otps=False) for r in rentals]
 
 
 @router.put("/{rental_id}/confirm", response_model=RentalResponse)
@@ -180,7 +186,7 @@ def confirm_and_pack_rental(
     db.commit()
     db.refresh(rental)
 
-    return format_rental_response(rental)
+    return format_rental_response(rental, include_otps=False)
 
 
 @router.get("/{rental_id}", response_model=RentalResponse)
@@ -210,4 +216,7 @@ def get_rental_by_id(
             detail="You do not have permission to view this rental order.",
         )
 
-    return format_rental_response(rental)
+    return format_rental_response(
+        rental,
+        include_otps=(rental.reader_id == current_user.id or current_user.role == UserRole.ADMIN),
+    )

@@ -45,8 +45,8 @@ class RentalResponse(BaseModel):
     status: RentalStatus
     delivery_address: str
 
-    delivery_otp: str
-    return_otp: str
+    delivery_otp: Optional[str] = None
+    return_otp: Optional[str] = None
 
     start_date: Optional[datetime] = None
     due_date: Optional[datetime] = None
