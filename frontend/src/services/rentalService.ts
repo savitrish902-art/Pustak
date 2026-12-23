@@ -1,0 +1,34 @@
+import api from './api';
+import { RentalOrder, RentalCreatePayload } from '../types/rental';
+
+export const rentalService = {
+  // Place a rental order with simulated payment
+  async placeRental(payload: RentalCreatePayload): Promise<RentalOrder> {
+    const response = await api.post<RentalOrder>('/rentals/', payload);
+    return response.data;
+  },
+
+  // Get active and past rentals for the logged-in reader
+  async getMyRentals(): Promise<RentalOrder[]> {
+    const response = await api.get<RentalOrder[]>('/rentals/my-rentals');
+    return response.data;
+  },
+
+  // Get incoming orders for the logged-in library owner
+  async getLibraryOrders(): Promise<RentalOrder[]> {
+    const response = await api.get<RentalOrder[]>('/rentals/library-orders');
+    return response.data;
+  },
+
+  // Library owner confirms & packs the book
+  async confirmOrder(rentalId: string): Promise<RentalOrder> {
+    const response = await api.put<RentalOrder>(`/rentals/${rentalId}/confirm`);
+    return response.data;
+  },
+
+  // Get details of a single rental order
+  async getRentalById(rentalId: string): Promise<RentalOrder> {
+    const response = await api.get<RentalOrder>(`/rentals/${rentalId}`);
+    return response.data;
+  },
+};

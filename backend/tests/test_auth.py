@@ -1,0 +1,157 @@
+import pytest
+from fastapi.testclient import TestClient
+from app.main import app
+from app.db.session import SessionLocal, Base, engine
+from app.models.user import User, UserRole
+from app.core.security import get_password_hash
+
+client = TestClient(app)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def setup_db():
+    Base.metadata.create_all(bind=engine)
+    yield
+    # Clean up test users
+    db = SessionLocal()
+    db.query(User).filter(User.email.in_([
+        "new_reader@pustak.local",
+        "library_admin@pustak.local"
+    ])).delete(synchronize_session=False)
+    db.commit()
+    db.close()
+
+
+def test_register_new_reader():
+    """Test registering a new reader account."""
+    payload = {
+        "email": "new_reader@pustak.local",
+        "password": "StrongPassword123!",
+        "full_name": "Rohan Verma",
+        "phone": "+919876543211",
+        "role": "reader",
+        "latitude": 28.6139,
+        "longitude": 77.2090,
+        "address": "Connaught Place, New Delhi"
+    }
+    response = client.post("/api/v1/auth/register", json=payload)
+    assert response.status_code == 201
+    data = response.json()
+    assert data["email"] == "new_reader@pustak.local"
+    assert data["full_name"] == "Rohan Verma"
+    assert data["role"] == "reader"
+    assert "id" in data
+    assert "password" not in data  # CRITICAL: Plain password must never be exposed
+    assert "hashed_password" not in data
+
+
+def test_register_duplicate_email():
+    """Test that registering an existing email fails with 400 Bad Request."""
+    payload = {
+        "email": "new_reader@pustak.local",
+        "password": "AnotherPassword456!",
+        "full_name": "Duplicate User",
+        "role": "reader"
+    }
+    response = client.post("/api/v1/auth/register", json=payload)
+    assert response.status_code == 400
+    assert "already exists" in response.json()["detail"]
+
+
+def test_login_success():
+    """Test login with correct credentials returns a valid JWT token."""
+    login_data = {
+        "email": "new_reader@pustak.local",
+        "password": "StrongPassword123!"
+    }
+    response = client.post("/api/v1/auth/login", json=login_data)
+    assert response.status_code == 200
+    data = response.json()
+    assert "access_token" in data
+    assert data["token_type"] == "bearer"
+    assert data["user"]["email"] == "new_reader@pustak.local"
+
+
+def test_login_invalid_password():
+    """Test login with incorrect password fails with 401 Unauthorized."""
+    login_data = {
+        "email": "new_reader@pustak.local",
+        "password": "WrongPassword!"
+    }
+    response = client.post("/api/v1/auth/login", json=login_data)
+    assert response.status_code == 401
+    assert "Incorrect email or password" in response.json()["detail"]
+
+
+def test_get_current_user_profile():
+    """Test accessing protected /me endpoint with JWT bearer token."""
+    # 1. Log in to get token
+    login_response = client.post("/api/v1/auth/login", json={
+        "email": "new_reader@pustak.local",
+        "password": "StrongPassword123!"
+    })
+    token = login_response.json()["access_token"]
+
+    # 2. Call /me with header
+    headers = {"Authorization": f"Bearer {token}"}
+    me_response = client.get("/api/v1/auth/me", headers=headers)
+    assert me_response.status_code == 200
+    data = me_response.json()
+    assert data["email"] == "new_reader@pustak.local"
+    assert data["role"] == "reader"
+
+
+def test_get_me_unauthorized():
+    """Test accessing /me without token fails with 401."""
+    response = client.get("/api/v1/auth/me")
+    assert response.status_code == 401
+
+
+def test_role_based_access_control():
+    """Test that Reader cannot access Admin-only endpoint (403 Forbidden)."""
+    # Reader token
+    login_response = client.post("/api/v1/auth/login", json={
+        "email": "new_reader@pustak.local",
+        "password": "StrongPassword123!"
+    })
+    reader_token = login_response.json()["access_token"]
+
+    # Reader tries to access admin endpoint
+    response = client.get("/api/v1/auth/admin-only-test", headers={"Authorization": f"Bearer {reader_token}"})
+    assert response.status_code == 403
+    assert "Required role: ['admin']" in response.json()["detail"]
+
+    # Public registration must block creating an Admin account
+    blocked_admin_resp = client.post("/api/v1/auth/register", json={
+        "email": "library_admin@pustak.local",
+        "password": "AdminPassword123!",
+        "full_name": "Platform Admin",
+        "role": "admin"
+    })
+    assert blocked_admin_resp.status_code == 403
+    assert "Admin accounts cannot be created" in blocked_admin_resp.json()["detail"]
+
+    # Create an Admin user directly in DB (as admins should be seeded/created internally)
+    db = SessionLocal()
+    try:
+        admin_user = User(
+            email="library_admin@pustak.local",
+            hashed_password=get_password_hash("AdminPassword123!"),
+            full_name="Platform Admin",
+            role=UserRole.ADMIN,
+            is_active=True,
+        )
+        db.add(admin_user)
+        db.commit()
+    finally:
+        db.close()
+    admin_login = client.post("/api/v1/auth/login", json={
+        "email": "library_admin@pustak.local",
+        "password": "AdminPassword123!"
+    })
+    admin_token = admin_login.json()["access_token"]
+
+    # Admin accesses admin endpoint
+    admin_response = client.get("/api/v1/auth/admin-only-test", headers={"Authorization": f"Bearer {admin_token}"})
+    assert admin_response.status_code == 200
+    assert "Welcome Admin" in admin_response.json()["message"]

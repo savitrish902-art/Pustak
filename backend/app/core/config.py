@@ -1,0 +1,48 @@
+from typing import List, Union
+from pydantic import AnyHttpUrl, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """
+    Application configuration settings.
+    Automatically reads from a `.env` file in the backend directory if present,
+    or falls back to default safe development values.
+    """
+    PROJECT_NAME: str = "PUSTAK API"
+    API_V1_STR: str = "/api/v1"
+    DEBUG: bool = True
+
+    # Security: In production, override this in the .env file!
+    SECRET_KEY: str = "insecure-dev-secret-key-change-me-in-production-12345"
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
+
+    # Database: Defaults to SQLite for instant local development.
+    # Set to postgresql://postgres:password@localhost:5432/pustak_db in .env when PostgreSQL is installed.
+    DATABASE_URL: str = "sqlite:///./pustak.db"
+
+    # CORS: Allowed origins for frontend communication
+    BACKEND_CORS_ORIGINS: Union[List[str], str] = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:3000",
+    ]
+
+    @field_validator("BACKEND_CORS_ORIGINS", mode="before")
+    def assemble_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:
+        if isinstance(v, str) and not v.startswith("["):
+            return [i.strip() for i in v.split(",") if i.strip()]
+        elif isinstance(v, list):
+            return v
+        return []
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=True,
+        extra="ignore"
+    )
+
+
+settings = Settings()
