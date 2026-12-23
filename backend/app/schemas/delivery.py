@@ -5,7 +5,7 @@ from app.schemas.rental import RentalResponse
 
 
 class OTPVerifyPayload(BaseModel):
-    otp_code: str = Field(..., min_length=4, max_length=6, description="4-digit OTP provided by reader")
+    otp_code: str = Field(..., pattern=r"^\d{4}$", description="4-digit OTP provided by reader")
 
 
 class DeliveryTaskResponse(BaseModel):

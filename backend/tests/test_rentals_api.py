@@ -2,8 +2,9 @@ import pytest
 from fastapi.testclient import TestClient
 from app.main import app
 from app.db.session import SessionLocal, Base, engine
+from app.db.init_db import init_db
 from app.models.user import User
-from app.models.library import Library
+from app.models.library import Library, LibraryStatus
 from app.models.book import Book
 from app.models.inventory import LibraryInventory
 from app.models.rental import Rental
@@ -31,7 +32,7 @@ def cleanup():
 
 @pytest.fixture(scope="module", autouse=True)
 def setup_db():
-    Base.metadata.create_all(bind=engine)
+    init_db()
     cleanup()
     yield
     cleanup()
@@ -58,6 +59,7 @@ def test_rental_order_lifecycle():
         "longitude": 77.2090
     }, headers=headers_owner)
     library_id = lib_resp.json()["id"]
+    db = SessionLocal(); db.query(Library).filter(Library.id == library_id).update({"status": LibraryStatus.APPROVED}); db.commit(); db.close()
 
     # 2. Add Book & Stock 2 copies
     book_resp = client.post("/api/v1/books/", json={
@@ -128,9 +130,17 @@ def test_rental_order_lifecycle():
     assert confirm_resp.json()["status"] == "confirmed"
 
     # 8. Rent the second copy
-    client.post("/api/v1/rentals/", json=rental_payload, headers=headers_reader)
+    second_rent = client.post("/api/v1/rentals/", json=rental_payload, headers=headers_reader)
+    second_rental_id = second_rent.json()["id"]
 
     # 9. Third rental attempt must fail (0 copies left)
     failed_resp = client.post("/api/v1/rentals/", json=rental_payload, headers=headers_reader)
     assert failed_resp.status_code == 400
     assert "currently rented out" in failed_resp.json()["detail"]
+
+    # 10. Reader cancels before courier pickup and stock is restored.
+    cancel_resp = client.post(f"/api/v1/rentals/{second_rental_id}/cancel", headers=headers_reader)
+    assert cancel_resp.status_code == 200
+    assert cancel_resp.json()["status"] == "cancelled"
+    my_inv = client.get("/api/v1/inventory/my-library", headers=headers_owner).json()
+    assert my_inv[0]["available_copies"] == 1

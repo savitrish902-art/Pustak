@@ -75,4 +75,14 @@ export const libraryService = {
     });
     return response.data;
   },
+
+  async getAllForAdmin(): Promise<Library[]> {
+    const response = await api.get<Library[]>('/libraries/admin/all');
+    return response.data;
+  },
+
+  async reviewLibrary(id: string, status: Library['status']): Promise<Library> {
+    const response = await api.put<Library>(`/libraries/admin/${id}/status`, { status });
+    return response.data;
+  },
 };

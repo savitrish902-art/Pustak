@@ -97,6 +97,9 @@ def login_oauth2(form_data: OAuth2PasswordRequestForm = Depends(), db: Session =
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    if not user.is_active:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account has been disabled.")
+
     access_token = create_access_token(subject=user.id, role=user.role.value)
     return {"access_token": access_token, "token_type": "bearer"}
 

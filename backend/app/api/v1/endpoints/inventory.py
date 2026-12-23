@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.core.dependencies import require_role
 from app.db.session import get_db
 from app.models.user import User, UserRole
-from app.models.library import Library
+from app.models.library import Library, LibraryStatus
 from app.models.book import Book
 from app.models.inventory import LibraryInventory
 from app.schemas.inventory import InventoryCreate, InventoryUpdate, InventoryResponse
@@ -127,6 +127,13 @@ def update_inventory_item(
         )
 
     update_data = item_in.model_dump(exclude_unset=True)
+    proposed_total = update_data.get("total_copies", inventory_item.total_copies)
+    proposed_available = update_data.get("available_copies", inventory_item.available_copies)
+    if proposed_available > proposed_total:
+        raise HTTPException(status_code=400, detail="Available copies cannot exceed total copies.")
+    copies_on_loan = inventory_item.total_copies - inventory_item.available_copies
+    if proposed_total < copies_on_loan:
+        raise HTTPException(status_code=400, detail="Total copies cannot be lower than the number currently rented.")
     for field, value in update_data.items():
         setattr(inventory_item, field, value)
 
@@ -175,5 +182,8 @@ def get_public_library_inventory(library_id: str, db: Session = Depends(get_db))
     """
     Public endpoint: View all books stocked in a specific library.
     """
+    library = db.query(Library).filter(Library.id == library_id, Library.status == LibraryStatus.APPROVED).first()
+    if not library:
+        raise HTTPException(status_code=404, detail="Approved library not found.")
     items = db.query(LibraryInventory).filter(LibraryInventory.library_id == library_id).all()
     return items

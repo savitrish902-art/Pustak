@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.db.session import SessionLocal, Base, engine
 from app.models.user import User
-from app.models.library import Library
+from app.models.library import Library, LibraryStatus
 from app.models.book import Book
 from app.models.inventory import LibraryInventory
 
@@ -61,6 +61,7 @@ def test_discover_nearby_books():
         "longitude": 77.2167
     }, headers=headers_cp)
     assert lib_cp_resp.status_code == 201
+    db = SessionLocal(); db.query(Library).filter(Library.id == lib_cp_resp.json()["id"]).update({"status": LibraryStatus.APPROVED}); db.commit(); db.close()
 
     # 2. Register Owner 2 (Gurgaon - Far away ~21 km)
     client.post("/api/v1/auth/register", json={
@@ -82,6 +83,7 @@ def test_discover_nearby_books():
         "longitude": 77.0895
     }, headers=headers_ggn)
     assert lib_ggn_resp.status_code == 201
+    db = SessionLocal(); db.query(Library).filter(Library.id == lib_ggn_resp.json()["id"]).update({"status": LibraryStatus.APPROVED}); db.commit(); db.close()
 
     # 3. Add Book 1: Sapiens (Stocked in CP Library)
     b1_resp = client.post("/api/v1/books/", json={

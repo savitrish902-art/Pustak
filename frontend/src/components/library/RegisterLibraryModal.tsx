@@ -56,7 +56,7 @@ export const RegisterLibraryModal: React.FC<RegisterLibraryModalProps> = ({ onSu
         </div>
         <h2 style={styles.title}>Register Your Library</h2>
         <p style={styles.subtitle}>
-          List your neighborhood library on PUSTAK to start renting books to nearby readers.
+          Register your neighborhood library. It will appear to nearby readers after an administrator approves it.
         </p>
       </div>
 

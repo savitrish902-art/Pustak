@@ -31,4 +31,19 @@ export const rentalService = {
     const response = await api.get<RentalOrder>(`/rentals/${rentalId}`);
     return response.data;
   },
+
+  async requestReturn(rentalId: string): Promise<RentalOrder> {
+    const response = await api.post<RentalOrder>(`/rentals/${rentalId}/request-return`);
+    return response.data;
+  },
+
+  async cancelRental(rentalId: string): Promise<RentalOrder> {
+    const response = await api.post<RentalOrder>(`/rentals/${rentalId}/cancel`);
+    return response.data;
+  },
+
+  async completeReturn(rentalId: string, damage_fee: number): Promise<RentalOrder> {
+    const response = await api.post<RentalOrder>(`/rentals/${rentalId}/complete-return`, { damage_fee });
+    return response.data;
+  },
 };

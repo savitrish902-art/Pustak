@@ -13,6 +13,10 @@ class RentalCreate(BaseModel):
     delivery_address: str = Field(..., min_length=5, max_length=255, description="Doorstep delivery address")
 
 
+class RentalInspection(BaseModel):
+    damage_fee: float = Field(0, ge=0, description="Damage charge retained from the security deposit")
+
+
 class TransactionResponse(BaseModel):
     id: str
     amount: float
@@ -57,6 +61,6 @@ class RentalResponse(BaseModel):
     book_author: Optional[str] = None
     library_name: Optional[str] = None
 
-    transactions: List[TransactionResponse] = []
+    transactions: List[TransactionResponse] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)

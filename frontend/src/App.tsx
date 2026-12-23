@@ -7,6 +7,7 @@ import { LibraryDashboard } from './components/library/LibraryDashboard';
 import { ReaderDiscoveryView } from './components/reader/ReaderDiscoveryView';
 import { MyRentalsView } from './components/reader/MyRentalsView';
 import { DeliveryPartnerDashboard } from './components/delivery/DeliveryPartnerDashboard';
+import { AdminDashboard } from './components/admin/AdminDashboard';
 import {
   BookOpen,
   CheckCircle2,
@@ -15,6 +16,7 @@ import {
   Compass,
   PackageCheck,
   Truck,
+  ShieldCheck,
   LogOut,
   LogIn,
 } from 'lucide-react';
@@ -22,7 +24,7 @@ import {
 const AppContent: React.FC = () => {
   const { user, isAuthenticated, isLoading, logout } = useAuth();
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
-  const [activeTab, setActiveTab] = useState<'browse' | 'dashboard' | 'my-rentals' | 'deliveries' | 'profile'>('browse');
+  const [activeTab, setActiveTab] = useState<'browse' | 'dashboard' | 'my-rentals' | 'deliveries' | 'admin' | 'profile'>('browse');
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
 
   useEffect(() => {
@@ -110,6 +112,10 @@ const AppContent: React.FC = () => {
                 </button>
               )}
 
+              {user.role === 'admin' && <button onClick={() => setActiveTab('admin')} style={styles.tabBtn}>
+                <ShieldCheck size={16} /> Admin
+              </button>}
+
               <button
                 onClick={() => setActiveTab('profile')}
                 style={{
@@ -143,6 +149,8 @@ const AppContent: React.FC = () => {
           <LibraryDashboard />
         ) : activeTab === 'deliveries' && isAuthenticated && user?.role === 'delivery_partner' ? (
           <DeliveryPartnerDashboard />
+        ) : activeTab === 'admin' && isAuthenticated && user?.role === 'admin' ? (
+          <AdminDashboard />
         ) : (
           <div>
             {/* Hero Banner for Discovery */}

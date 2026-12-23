@@ -2,8 +2,9 @@ import pytest
 from fastapi.testclient import TestClient
 from app.main import app
 from app.db.session import SessionLocal, Base, engine
+from app.db.init_db import init_db
 from app.models.user import User
-from app.models.library import Library
+from app.models.library import Library, LibraryStatus
 from app.models.book import Book
 from app.models.inventory import LibraryInventory
 from app.models.rental import Rental
@@ -33,7 +34,7 @@ def cleanup():
 
 @pytest.fixture(scope="module", autouse=True)
 def setup_db():
-    Base.metadata.create_all(bind=engine)
+    init_db()
     cleanup()
     yield
     cleanup()
@@ -53,12 +54,13 @@ def test_delivery_partner_workflow_and_otp():
     }).json()["access_token"]
     headers_owner = {"Authorization": f"Bearer {token_owner}"}
 
-    client.post("/api/v1/libraries/", json={
+    lib_resp = client.post("/api/v1/libraries/", json={
         "name": "Delivery Test Library",
         "address": "Connaught Place, New Delhi",
         "latitude": 28.6315,
         "longitude": 77.2167
     }, headers=headers_owner)
+    db = SessionLocal(); db.query(Library).filter(Library.id == lib_resp.json()["id"]).update({"status": LibraryStatus.APPROVED}); db.commit(); db.close()
 
     book_resp = client.post("/api/v1/books/", json={
         "title": "One Hundred Years of Solitude",
@@ -168,6 +170,18 @@ def test_delivery_partner_workflow_and_otp():
     assert wrong_otp_resp.status_code == 400
     assert "Invalid Delivery OTP" in wrong_otp_resp.json()["detail"]
 
+    # Fifth bad code locks verification for ten minutes; successful verification resets it.
+    db = SessionLocal()
+    db.query(Rental).filter(Rental.id == rental_id).update({"otp_attempts": 4, "otp_locked_until": None})
+    db.commit(); db.close()
+    fifth_bad = client.post(f"/api/v1/deliveries/{rental_id}/verify-otp", json={"otp_code": "0000"}, headers=headers_driver)
+    assert fifth_bad.status_code == 400
+    locked_attempt = client.post(f"/api/v1/deliveries/{rental_id}/verify-otp", json={"otp_code": reader_delivery_otp}, headers=headers_driver)
+    assert locked_attempt.status_code == 429
+    db = SessionLocal()
+    db.query(Rental).filter(Rental.id == rental_id).update({"otp_attempts": 0, "otp_locked_until": None})
+    db.commit(); db.close()
+
     # 8. Submit correct OTP code -> should succeed and activate loan!
     correct_otp_resp = client.post(f"/api/v1/deliveries/{rental_id}/verify-otp", json={
         "otp_code": reader_delivery_otp
@@ -179,3 +193,25 @@ def test_delivery_partner_workflow_and_otp():
     assert activated_order["due_date"] is not None
     assert activated_order["delivery_otp"] is None
     assert activated_order["return_otp"] is None
+
+    # 9. Reader requests a return and receives a separate return OTP.
+    return_request = client.post(f"/api/v1/rentals/{rental_id}/request-return", headers=headers_reader)
+    assert return_request.status_code == 200
+    return_otp = return_request.json()["return_otp"]
+    assert return_otp and return_otp.isdigit() and len(return_otp) == 4
+
+    # 10. Assigned delivery partner collects the book and verifies the code.
+    return_tasks = client.get("/api/v1/deliveries/returns/available", headers=headers_driver).json()
+    assert any(task["rental_id"] == rental_id for task in return_tasks)
+    accept_return = client.post(f"/api/v1/deliveries/{rental_id}/accept-return", headers=headers_driver)
+    assert accept_return.status_code == 200
+    assert accept_return.json()["return_otp"] is None
+    verify_return = client.post(f"/api/v1/deliveries/{rental_id}/verify-return-otp", json={"otp_code": return_otp}, headers=headers_driver)
+    assert verify_return.status_code == 200
+    assert verify_return.json()["status"] == "returned"
+
+    # 11. Library inspects the book and records the deposit refund.
+    complete_return = client.post(f"/api/v1/rentals/{rental_id}/complete-return", json={"damage_fee": 5.0}, headers=headers_owner)
+    assert complete_return.status_code == 200
+    assert complete_return.json()["status"] == "completed"
+    assert complete_return.json()["refund_amount"] == 25.0

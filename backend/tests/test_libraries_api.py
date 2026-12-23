@@ -2,7 +2,8 @@ import pytest
 from fastapi.testclient import TestClient
 from app.main import app
 from app.db.session import SessionLocal, Base, engine
-from app.models.user import User
+from app.models.user import User, UserRole
+from app.core.security import get_password_hash
 from app.models.library import Library
 
 client = TestClient(app)
@@ -19,6 +20,7 @@ def cleanup():
         db.query(User).filter(User.email.in_([
             "lib_owner_1@pustak.local",
             "lib_reader_1@pustak.local"
+            , "review_admin@pustak.local"
         ])).delete()
         db.commit()
     finally:
@@ -96,8 +98,19 @@ def test_library_crud_and_nearby_search():
     assert create_resp.status_code == 201
     lib_data = create_resp.json()
     assert lib_data["name"] == "Connaught Place Central Library"
-    assert lib_data["status"] == "approved"
+    assert lib_data["status"] == "pending"
     library_id = lib_data["id"]
+
+    # Only an admin can approve this library for public discovery.
+    db = SessionLocal()
+    db.add(User(email="review_admin@pustak.local", hashed_password=get_password_hash("AdminPassword123!"),
+                full_name="Review Admin", role=UserRole.ADMIN, is_active=True))
+    db.commit(); db.close()
+    admin_token = client.post("/api/v1/auth/login", json={"email": "review_admin@pustak.local", "password": "AdminPassword123!"}).json()["access_token"]
+    admin_headers = {"Authorization": f"Bearer {admin_token}"}
+    assert client.get("/api/v1/libraries/admin/all", headers=reader_headers).status_code == 403
+    review = client.put(f"/api/v1/libraries/admin/{library_id}/status", json={"status": "approved"}, headers=admin_headers)
+    assert review.status_code == 200 and review.json()["status"] == "approved"
 
     # 5. Fetch my library profile
     me_resp = client.get("/api/v1/libraries/me", headers=owner_headers)

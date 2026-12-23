@@ -55,6 +55,8 @@ class Rental(Base):
     # Secure OTPs for verification
     delivery_otp = Column(String(6), default=generate_otp, nullable=False)
     return_otp = Column(String(6), default=generate_otp, nullable=False)
+    otp_attempts = Column(Integer, default=0, nullable=False)
+    otp_locked_until = Column(DateTime, nullable=True)
 
     # Timestamps
     start_date = Column(DateTime, nullable=True)

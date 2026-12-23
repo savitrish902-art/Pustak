@@ -5,11 +5,12 @@ from sqlalchemy.orm import Session
 from app.core.dependencies import get_current_active_user, require_role
 from app.db.session import get_db
 from app.models.user import User, UserRole
-from app.models.library import Library
+from app.models.library import Library, LibraryStatus
 from app.models.inventory import LibraryInventory
 from app.models.rental import Rental, RentalStatus
 from app.models.payment import Transaction, TransactionType, TransactionStatus
-from app.schemas.rental import RentalCreate, RentalResponse
+from app.schemas.rental import RentalCreate, RentalResponse, RentalInspection
+from sqlalchemy import update
 
 router = APIRouter(prefix="/rentals", tags=["Rentals & Orders"])
 
@@ -22,6 +23,10 @@ def format_rental_response(rental: Rental, include_otps: bool = True) -> RentalR
     res = RentalResponse.model_validate(rental)
     if not include_otps:
         res.delivery_otp = None
+        res.return_otp = None
+    if rental.status in (RentalStatus.ACTIVE, RentalStatus.RETURN_REQUESTED, RentalStatus.RETURN_IN_TRANSIT, RentalStatus.RETURNED, RentalStatus.COMPLETED):
+        res.delivery_otp = None
+    if rental.status not in (RentalStatus.RETURN_REQUESTED,):
         res.return_otp = None
     if rental.inventory and rental.inventory.book:
         res.book_title = rental.inventory.book.title
@@ -56,9 +61,16 @@ def place_rental_order(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Book inventory not found.",
         )
+    if inventory.library.status != LibraryStatus.APPROVED:
+        raise HTTPException(status_code=400, detail="This library is not approved for rentals.")
 
-    # 2. Check stock availability
-    if inventory.available_copies <= 0:
+    # Reserve stock atomically so concurrent checkouts cannot oversell.
+    stock_update = db.execute(
+        update(LibraryInventory)
+        .where(LibraryInventory.id == inventory.id, LibraryInventory.available_copies > 0)
+        .values(available_copies=LibraryInventory.available_copies - 1)
+    )
+    if stock_update.rowcount != 1:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="All copies of this book are currently rented out.",
@@ -70,9 +82,6 @@ def place_rental_order(
     security_deposit = round(inventory.security_deposit, 2)
     delivery_fee = 30.0  # Flat doorstep delivery fee
     total_paid = round(rental_fee + security_deposit + delivery_fee, 2)
-
-    # 4. Decrement available copies on library shelf
-    inventory.available_copies -= 1
 
     # 5. Create Rental record
     new_rental = Rental(
@@ -106,6 +115,95 @@ def place_rental_order(
     db.refresh(new_rental)
 
     return format_rental_response(new_rental)
+
+
+@router.post("/{rental_id}/request-return", response_model=RentalResponse)
+def request_rental_return(
+    rental_id: str,
+    current_user: User = Depends(require_role([UserRole.READER])),
+    db: Session = Depends(get_db),
+):
+    rental = db.query(Rental).filter(Rental.id == rental_id, Rental.reader_id == current_user.id).first()
+    if not rental:
+        raise HTTPException(status_code=404, detail="Rental order not found.")
+    if rental.status != RentalStatus.ACTIVE:
+        raise HTTPException(status_code=400, detail="Only active rentals can be returned.")
+    changed = db.execute(update(Rental).where(Rental.id == rental_id, Rental.status == RentalStatus.ACTIVE)
+                         .values(status=RentalStatus.RETURN_REQUESTED))
+    if changed.rowcount != 1:
+        raise HTTPException(status_code=400, detail="Rental is no longer active.")
+    db.commit()
+    db.refresh(rental)
+    return format_rental_response(rental, include_otps=True)
+
+
+@router.post("/{rental_id}/cancel", response_model=RentalResponse)
+def cancel_rental(
+    rental_id: str,
+    current_user: User = Depends(require_role([UserRole.READER])),
+    db: Session = Depends(get_db),
+):
+    rental = db.query(Rental).filter(Rental.id == rental_id, Rental.reader_id == current_user.id).first()
+    if not rental:
+        raise HTTPException(status_code=404, detail="Rental order not found.")
+    if rental.status not in (RentalStatus.REQUESTED, RentalStatus.CONFIRMED):
+        raise HTTPException(status_code=400, detail="Only orders awaiting pickup can be cancelled.")
+    changed = db.execute(update(Rental).where(
+        Rental.id == rental_id, Rental.reader_id == current_user.id,
+        Rental.status.in_([RentalStatus.REQUESTED, RentalStatus.CONFIRMED]),
+    ).values(status=RentalStatus.CANCELLED))
+    if changed.rowcount != 1:
+        raise HTTPException(status_code=400, detail="Order is no longer eligible for cancellation.")
+    db.execute(update(LibraryInventory).where(LibraryInventory.id == rental.inventory_id)
+               .values(available_copies=LibraryInventory.available_copies + 1))
+    db.add(Transaction(rental_id=rental.id, user_id=current_user.id, amount=rental.total_paid,
+                       type=TransactionType.DEPOSIT_REFUND, status=TransactionStatus.SUCCESS,
+                       payment_method="simulated_gateway"))
+    db.commit()
+    db.refresh(rental)
+    return format_rental_response(rental, include_otps=False)
+
+
+@router.post("/{rental_id}/complete-return", response_model=RentalResponse)
+def complete_rental_return(
+    rental_id: str,
+    inspection: RentalInspection,
+    current_user: User = Depends(require_role([UserRole.LIBRARY_OWNER])),
+    db: Session = Depends(get_db),
+):
+    rental = db.query(Rental).filter(Rental.id == rental_id).first()
+    if not rental or rental.library.owner_id != current_user.id:
+        raise HTTPException(status_code=404, detail="Rental order not found.")
+    if rental.status != RentalStatus.RETURNED:
+        raise HTTPException(status_code=400, detail="Book must be received before inspection.")
+    if inspection.damage_fee > rental.security_deposit:
+        raise HTTPException(status_code=400, detail="Damage charge cannot exceed the security deposit.")
+
+    claimed = db.execute(update(Rental).where(Rental.id == rental_id, Rental.status == RentalStatus.RETURNED)
+                         .values(status=RentalStatus.COMPLETED))
+    if claimed.rowcount != 1:
+        raise HTTPException(status_code=400, detail="Return inspection was already completed.")
+
+    late_fee = 0.0
+    if rental.due_date and rental.returned_date:
+        due = rental.due_date.replace(tzinfo=rental.returned_date.tzinfo) if rental.due_date.tzinfo is None else rental.due_date
+        late_fee = min(max(0, (rental.returned_date - due).days) * rental.daily_rate, rental.security_deposit - inspection.damage_fee)
+    rental.damage_fee = round(inspection.damage_fee, 2)
+    rental.late_fee = round(late_fee, 2)
+    rental.refund_amount = round(max(0, rental.security_deposit - rental.damage_fee - rental.late_fee), 2)
+    db.add(Transaction(rental_id=rental.id, user_id=rental.reader_id, amount=rental.refund_amount,
+                       type=TransactionType.DEPOSIT_REFUND, status=TransactionStatus.SUCCESS,
+                       payment_method="simulated_gateway"))
+    if rental.late_fee:
+        db.add(Transaction(rental_id=rental.id, user_id=rental.reader_id, amount=rental.late_fee,
+                           type=TransactionType.LATE_FEE_DEDUCTION, status=TransactionStatus.SUCCESS))
+    if rental.damage_fee:
+        db.add(Transaction(rental_id=rental.id, user_id=rental.reader_id, amount=rental.damage_fee,
+                           type=TransactionType.DAMAGE_DEDUCTION, status=TransactionStatus.SUCCESS))
+    rental.inventory.available_copies = min(rental.inventory.total_copies, rental.inventory.available_copies + 1)
+    db.commit()
+    db.refresh(rental)
+    return format_rental_response(rental, include_otps=False)
 
 
 @router.get("/my-rentals", response_model=List[RentalResponse])

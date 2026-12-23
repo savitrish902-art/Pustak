@@ -8,8 +8,13 @@ from app.models.user import User, UserRole
 from app.models.library import Library, LibraryStatus
 from app.schemas.library import LibraryCreate, LibraryUpdate, LibraryResponse
 from app.services.distance_service import calculate_haversine_distance
+from pydantic import BaseModel
 
 router = APIRouter(prefix="/libraries", tags=["Libraries"])
+
+
+class LibraryReview(BaseModel):
+    status: LibraryStatus
 
 
 @router.post("/", response_model=LibraryResponse, status_code=status.HTTP_201_CREATED)
@@ -30,7 +35,6 @@ def register_library(
             detail="You have already registered a library.",
         )
 
-    # For development/MVP, automatically approve the library so it is immediately searchable
     new_library = Library(
         owner_id=current_user.id,
         name=library_in.name,
@@ -38,13 +42,37 @@ def register_library(
         phone=library_in.phone,
         latitude=library_in.latitude,
         longitude=library_in.longitude,
-        status=LibraryStatus.APPROVED,
+        status=LibraryStatus.PENDING,
     )
     db.add(new_library)
     db.commit()
     db.refresh(new_library)
 
     return new_library
+
+
+@router.get("/admin/all", response_model=List[LibraryResponse])
+def admin_list_libraries(
+    current_user: User = Depends(require_role([UserRole.ADMIN])),
+    db: Session = Depends(get_db),
+):
+    return db.query(Library).order_by(Library.created_at.desc()).all()
+
+
+@router.put("/admin/{library_id}/status", response_model=LibraryResponse)
+def admin_update_library_status(
+    library_id: str,
+    review: LibraryReview,
+    current_user: User = Depends(require_role([UserRole.ADMIN])),
+    db: Session = Depends(get_db),
+):
+    library = db.query(Library).filter(Library.id == library_id).first()
+    if not library:
+        raise HTTPException(status_code=404, detail="Library not found.")
+    library.status = review.status
+    db.commit()
+    db.refresh(library)
+    return library
 
 
 @router.get("/me", response_model=LibraryResponse)
@@ -122,7 +150,7 @@ def get_library_by_id(library_id: str, db: Session = Depends(get_db)):
     """
     Get public details of a library by its ID.
     """
-    library = db.query(Library).filter(Library.id == library_id).first()
+    library = db.query(Library).filter(Library.id == library_id, Library.status == LibraryStatus.APPROVED).first()
     if not library:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

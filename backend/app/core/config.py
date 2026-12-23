@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "insecure-dev-secret-key-change-me-in-production-12345"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
+    BOOTSTRAP_ADMIN_EMAIL: str | None = None
+    BOOTSTRAP_ADMIN_PASSWORD: str | None = None
 
     # Database: Defaults to SQLite for instant local development.
     # Set to postgresql://postgres:password@localhost:5432/pustak_db in .env when PostgreSQL is installed.
@@ -36,6 +38,13 @@ class Settings(BaseSettings):
         elif isinstance(v, list):
             return v
         return []
+
+    @field_validator("SECRET_KEY")
+    @classmethod
+    def reject_default_secret_in_production(cls, value: str, info):
+        if not info.data.get("DEBUG", True) and (value.startswith("insecure-dev-") or len(value) < 32):
+            raise ValueError("Set a random SECRET_KEY of at least 32 characters when DEBUG is disabled.")
+        return value
 
     model_config = SettingsConfigDict(
         env_file=".env",

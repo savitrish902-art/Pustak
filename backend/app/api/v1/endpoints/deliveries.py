@@ -10,8 +10,30 @@ from app.models.rental import Rental, RentalStatus
 from app.schemas.rental import RentalResponse
 from app.schemas.delivery import OTPVerifyPayload, DeliveryTaskResponse
 from app.api.v1.endpoints.rentals import format_rental_response
+from sqlalchemy import update
+from sqlalchemy import case
 
 router = APIRouter(prefix="/deliveries", tags=["Delivery Partner Dispatches"])
+OTP_MAX_ATTEMPTS = 5
+OTP_LOCK_MINUTES = 10
+
+
+def ensure_otp_not_locked(rental: Rental):
+    locked_until = rental.otp_locked_until
+    if locked_until:
+        if locked_until.tzinfo is None:
+            locked_until = locked_until.replace(tzinfo=timezone.utc)
+        if locked_until > datetime.now(timezone.utc):
+            raise HTTPException(status_code=429, detail="Too many OTP attempts. Try again later.")
+
+
+def record_bad_otp(db: Session, rental: Rental):
+    locked_until = datetime.now(timezone.utc) + timedelta(minutes=OTP_LOCK_MINUTES)
+    db.execute(update(Rental).where(Rental.id == rental.id).values(
+        otp_attempts=Rental.otp_attempts + 1,
+        otp_locked_until=case((Rental.otp_attempts + 1 >= OTP_MAX_ATTEMPTS, locked_until), else_=Rental.otp_locked_until),
+    ))
+    db.commit()
 
 
 @router.get("/available", response_model=List[DeliveryTaskResponse])
@@ -66,15 +88,16 @@ def accept_and_pickup_delivery(
             detail="Rental order not found.",
         )
 
-    if rental.status != RentalStatus.CONFIRMED:
+    claimed = db.execute(update(Rental).where(Rental.id == rental_id, Rental.status == RentalStatus.CONFIRMED)
+                         .values(status=RentalStatus.OUT_FOR_DELIVERY, delivery_partner_id=current_user.id))
+    if claimed.rowcount != 1:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Cannot pick up order in status '{rental.status}'.",
         )
 
-    rental.status = RentalStatus.OUT_FOR_DELIVERY
-    rental.delivery_partner_id = current_user.id
     db.commit()
+    rental = db.query(Rental).filter(Rental.id == rental_id).first()
     db.refresh(rental)
 
     return format_rental_response(rental, include_otps=False)
@@ -112,8 +135,11 @@ def verify_doorstep_otp(
             detail="You are not assigned to this delivery order.",
         )
 
+    ensure_otp_not_locked(rental)
+
     # Verify 4-digit OTP match
     if rental.delivery_otp.strip() != payload.otp_code.strip():
+        record_bad_otp(db, rental)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid Delivery OTP code. Please ask the reader for the 4-digit code shown in their app.",
@@ -121,9 +147,13 @@ def verify_doorstep_otp(
 
     # OTP Verified: Activate the rental loan!
     now = datetime.now(timezone.utc)
-    rental.status = RentalStatus.ACTIVE
-    rental.start_date = now
-    rental.due_date = now + timedelta(days=rental.rental_days)
+    activated = db.execute(update(Rental).where(
+        Rental.id == rental_id, Rental.status == RentalStatus.OUT_FOR_DELIVERY,
+        Rental.delivery_partner_id == current_user.id,
+    ).values(status=RentalStatus.ACTIVE, start_date=now, due_date=now + timedelta(days=rental.rental_days)))
+    if activated.rowcount != 1:
+        raise HTTPException(status_code=400, detail="Delivery was already completed.")
+    db.execute(update(Rental).where(Rental.id == rental_id).values(otp_attempts=0, otp_locked_until=None))
 
     db.commit()
     db.refresh(rental)
@@ -147,4 +177,77 @@ def get_my_active_deliveries(
         )
         .all()
     )
+    return [format_rental_response(r, include_otps=False) for r in rentals]
+
+
+@router.get("/returns/available", response_model=List[DeliveryTaskResponse])
+def get_available_return_tasks(
+    current_user: User = Depends(require_role([UserRole.DELIVERY_PARTNER])),
+    db: Session = Depends(get_db),
+):
+    rentals = db.query(Rental).filter(Rental.status == RentalStatus.RETURN_REQUESTED).order_by(Rental.created_at.asc()).all()
+    return [DeliveryTaskResponse(
+        rental_id=r.id,
+        book_title=r.inventory.book.title if r.inventory and r.inventory.book else "Book",
+        book_author=r.inventory.book.author if r.inventory and r.inventory.book else "",
+        library_name=r.library.name if r.library else "Library",
+        library_address=r.library.address if r.library else "",
+        delivery_address=r.delivery_address,
+        rental_days=r.rental_days,
+        payout_amount=r.delivery_fee,
+        status=r.status.value,
+        created_at=r.created_at,
+    ) for r in rentals]
+
+
+@router.post("/{rental_id}/accept-return", response_model=RentalResponse)
+def accept_return(
+    rental_id: str,
+    current_user: User = Depends(require_role([UserRole.DELIVERY_PARTNER])),
+    db: Session = Depends(get_db),
+):
+    claimed = db.execute(update(Rental).where(Rental.id == rental_id, Rental.status == RentalStatus.RETURN_REQUESTED)
+                         .values(status=RentalStatus.RETURN_IN_TRANSIT, delivery_partner_id=current_user.id))
+    if claimed.rowcount != 1:
+        raise HTTPException(status_code=400, detail="Return task is unavailable.")
+    db.commit()
+    rental = db.query(Rental).filter(Rental.id == rental_id).first()
+    return format_rental_response(rental, include_otps=False)
+
+
+@router.post("/{rental_id}/verify-return-otp", response_model=RentalResponse)
+def verify_return_otp(
+    rental_id: str,
+    payload: OTPVerifyPayload,
+    current_user: User = Depends(require_role([UserRole.DELIVERY_PARTNER])),
+    db: Session = Depends(get_db),
+):
+    rental = db.query(Rental).filter(Rental.id == rental_id).first()
+    if not rental:
+        raise HTTPException(status_code=404, detail="Rental order not found.")
+    if rental.status != RentalStatus.RETURN_IN_TRANSIT or rental.delivery_partner_id != current_user.id:
+        raise HTTPException(status_code=403, detail="You are not assigned to this return.")
+    ensure_otp_not_locked(rental)
+    if not rental.return_otp or rental.return_otp != payload.otp_code:
+        record_bad_otp(db, rental)
+        raise HTTPException(status_code=400, detail="Invalid return OTP.")
+    returned = db.execute(update(Rental).where(
+        Rental.id == rental_id, Rental.status == RentalStatus.RETURN_IN_TRANSIT,
+        Rental.delivery_partner_id == current_user.id,
+    ).values(status=RentalStatus.RETURNED, returned_date=datetime.now(timezone.utc)))
+    if returned.rowcount != 1:
+        raise HTTPException(status_code=400, detail="Return was already verified.")
+    db.execute(update(Rental).where(Rental.id == rental_id).values(otp_attempts=0, otp_locked_until=None))
+    db.commit()
+    db.refresh(rental)
+    return format_rental_response(rental, include_otps=False)
+
+
+@router.get("/returns/active-run", response_model=List[RentalResponse])
+def get_active_return_runs(
+    current_user: User = Depends(require_role([UserRole.DELIVERY_PARTNER])),
+    db: Session = Depends(get_db),
+):
+    rentals = db.query(Rental).filter(Rental.status == RentalStatus.RETURN_IN_TRANSIT,
+                                      Rental.delivery_partner_id == current_user.id).all()
     return [format_rental_response(r, include_otps=False) for r in rentals]

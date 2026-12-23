@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.db.session import SessionLocal, Base, engine
 from app.models.user import User
-from app.models.library import Library
+from app.models.library import Library, LibraryStatus
 from app.models.book import Book
 from app.models.inventory import LibraryInventory
 
@@ -58,6 +58,7 @@ def test_books_and_inventory_api():
     }, headers=owner_headers)
     assert lib_resp.status_code == 201
     library_id = lib_resp.json()["id"]
+    db = SessionLocal(); db.query(Library).filter(Library.id == library_id).update({"status": LibraryStatus.APPROVED}); db.commit(); db.close()
 
     # 2. Add a Book to the Master Catalog
     book_payload = {

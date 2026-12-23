@@ -11,11 +11,14 @@ import {
   Clock,
   Loader2,
   RefreshCw,
+  RotateCcw,
 } from 'lucide-react';
 
 export const MyRentalsView: React.FC = () => {
   const [rentals, setRentals] = useState<RentalOrder[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [actionId, setActionId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchRentals = async () => {
     setIsLoading(true);
@@ -27,6 +30,20 @@ export const MyRentalsView: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const requestReturn = async (id: string) => {
+    setActionId(id); setError(null);
+    try { await rentalService.requestReturn(id); await fetchRentals(); }
+    catch (err: any) { setError(err.response?.data?.detail || 'Could not request a return.'); }
+    finally { setActionId(null); }
+  };
+
+  const cancelOrder = async (id: string) => {
+    setActionId(id); setError(null);
+    try { await rentalService.cancelRental(id); await fetchRentals(); }
+    catch (err: any) { setError(err.response?.data?.detail || 'Could not cancel this order.'); }
+    finally { setActionId(null); }
   };
 
   useEffect(() => {
@@ -74,6 +91,7 @@ export const MyRentalsView: React.FC = () => {
           <RefreshCw size={15} /> Refresh Orders
         </button>
       </div>
+      {error && <p role="alert" style={{ color: '#b91c1c' }}>{error}</p>}
 
       {rentals.length === 0 ? (
         <div style={styles.emptyCard}>
@@ -122,7 +140,7 @@ export const MyRentalsView: React.FC = () => {
                   </div>
 
                   {/* OTP Card */}
-                  <div style={styles.otpCol}>
+                  {r.delivery_otp && (r.status === 'requested' || r.status === 'confirmed' || r.status === 'out_for_delivery') && <div style={styles.otpCol}>
                     <div style={styles.otpCard}>
                       <div style={styles.otpCardLabel}>
                         <KeyRound size={14} /> Doorstep Delivery OTP
@@ -130,8 +148,20 @@ export const MyRentalsView: React.FC = () => {
                       <div style={styles.otpNumber}>{r.delivery_otp}</div>
                       <span style={styles.otpHint}>Give to delivery partner on arrival</span>
                     </div>
-                  </div>
+                  </div>}
+                  {r.return_otp && r.status === 'return_requested' && <div style={styles.otpCol}><div style={styles.otpCard}>
+                    <div style={styles.otpCardLabel}><KeyRound size={14} /> Return pickup OTP</div>
+                    <div style={styles.otpNumber}>{r.return_otp}</div>
+                    <span style={styles.otpHint}>Give this code to the courier at pickup</span>
+                  </div></div>}
                 </div>
+                {r.status === 'active' && <button disabled={actionId === r.id} onClick={() => requestReturn(r.id)} style={styles.refreshBtn}>
+                  <RotateCcw size={15} /> {actionId === r.id ? 'Requesting…' : 'Request book return'}
+                </button>}
+                {(r.status === 'requested' || r.status === 'confirmed') && <button disabled={actionId === r.id} onClick={() => cancelOrder(r.id)} style={styles.refreshBtn}>
+                  {actionId === r.id ? 'Cancelling…' : 'Cancel order (full simulated refund)'}
+                </button>}
+                {r.status === 'completed' && <p>Deposit refund recorded: ₹{r.refund_amount.toFixed(2)} (simulated)</p>}
 
                 {/* Financial Summary */}
                 <div style={styles.financialRow}>

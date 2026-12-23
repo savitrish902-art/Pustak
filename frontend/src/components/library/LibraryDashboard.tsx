@@ -33,6 +33,8 @@ export const LibraryDashboard: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isAddBookOpen, setIsAddBookOpen] = useState<boolean>(false);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [damageFees, setDamageFees] = useState<Record<string, string>>({});
+  const [inspectionId, setInspectionId] = useState<string | null>(null);
 
   const fetchLibraryData = async () => {
     setIsLoading(true);
@@ -52,6 +54,17 @@ export const LibraryDashboard: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleCompleteReturn = async (orderId: string) => {
+    setInspectionId(orderId);
+    try {
+      await rentalService.completeReturn(orderId, Number(damageFees[orderId] || 0));
+      setOrders(await rentalService.getLibraryOrders());
+      setInventory(await libraryService.getMyInventory());
+    } catch (err: any) {
+      alert(err.response?.data?.detail || 'Failed to complete book inspection.');
+    } finally { setInspectionId(null); }
   };
 
   useEffect(() => {
@@ -113,8 +126,8 @@ export const LibraryDashboard: React.FC = () => {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <h2 style={styles.libraryName}>{library.name}</h2>
-              <span style={styles.approvedBadge}>
-                <CheckCircle size={14} /> Approved & Active
+              <span style={{ ...styles.approvedBadge, backgroundColor: library.status === 'approved' ? '#ecfdf5' : library.status === 'pending' ? '#fffbeb' : '#fef2f2', color: library.status === 'approved' ? '#065f46' : library.status === 'pending' ? '#92400e' : '#991b1b', borderColor: library.status === 'approved' ? '#a7f3d0' : library.status === 'pending' ? '#fde68a' : '#fecaca' }}>
+                <CheckCircle size={14} /> {library.status === 'approved' ? 'Approved & Active' : library.status === 'pending' ? 'Pending admin review' : 'Suspended'}
               </span>
             </div>
             <div style={styles.metaRow}>
@@ -349,6 +362,14 @@ export const LibraryDashboard: React.FC = () => {
                       Confirm & Pack Book
                     </button>
                   )}
+                  {ord.status === 'returned' && <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <label>Damage charge ₹<input aria-label="Damage charge" type="number" min="0" max={ord.security_deposit} step="0.01"
+                      value={damageFees[ord.id] ?? '0'} onChange={(e) => setDamageFees((p) => ({ ...p, [ord.id]: e.target.value }))} /></label>
+                    <button onClick={() => handleCompleteReturn(ord.id)} disabled={inspectionId === ord.id} style={styles.confirmBtn}>
+                      {inspectionId === ord.id ? 'Saving…' : `Inspect & refund ₹${Math.max(0, ord.security_deposit - Number(damageFees[ord.id] || 0)).toFixed(2)}`}
+                    </button>
+                  </div>}
+                  {ord.status === 'completed' && <span>Refund recorded: ₹{ord.refund_amount.toFixed(2)}</span>}
                 </div>
               </div>
             ))

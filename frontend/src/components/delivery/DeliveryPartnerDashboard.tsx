@@ -21,6 +21,8 @@ import {
 export const DeliveryPartnerDashboard: React.FC = () => {
   const [availableTasks, setAvailableTasks] = useState<DeliveryTask[]>([]);
   const [activeRuns, setActiveRuns] = useState<RentalOrder[]>([]);
+  const [returnTasks, setReturnTasks] = useState<DeliveryTask[]>([]);
+  const [activeReturns, setActiveReturns] = useState<RentalOrder[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
 
@@ -33,17 +35,37 @@ export const DeliveryPartnerDashboard: React.FC = () => {
     setIsLoading(true);
     setSuccessNotice(null);
     try {
-      const [tasks, runs] = await Promise.all([
+      const [tasks, runs, returns, returnRuns] = await Promise.all([
         deliveryService.getAvailableTasks(),
         deliveryService.getActiveDeliveries(),
+        deliveryService.getAvailableReturns(),
+        deliveryService.getActiveReturns(),
       ]);
       setAvailableTasks(tasks);
       setActiveRuns(runs);
+      setReturnTasks(returns);
+      setActiveReturns(returnRuns);
     } catch (err) {
       console.error('Failed to load delivery dashboard data:', err);
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleAcceptReturn = async (id: string) => {
+    setActionLoadingId(id);
+    try { await deliveryService.acceptReturn(id); await fetchData(); }
+    catch (err: any) { setErrorMessages((p) => ({ ...p, [id]: err.response?.data?.detail || 'Could not accept return.' })); }
+    finally { setActionLoadingId(null); }
+  };
+
+  const handleVerifyReturn = async (id: string) => {
+    const code = (otpInputs[id] || '').trim();
+    if (!/^\d{4}$/.test(code)) { setErrorMessages((p) => ({ ...p, [id]: 'Enter the reader’s 4-digit return code.' })); return; }
+    setActionLoadingId(id);
+    try { await deliveryService.verifyReturnOtp(id, code); setOtpInputs((p) => ({ ...p, [id]: '' })); setSuccessNotice('Book received and returned to the library.'); await fetchData(); }
+    catch (err: any) { setErrorMessages((p) => ({ ...p, [id]: err.response?.data?.detail || 'Return OTP verification failed.' })); }
+    finally { setActionLoadingId(null); }
   };
 
   useEffect(() => {
@@ -283,6 +305,21 @@ export const DeliveryPartnerDashboard: React.FC = () => {
       </div>
 
       {/* SECTION 2: AVAILABLE PICKUPS (WAITING AT LIBRARIES) */}
+      <div style={styles.section}>
+        <div style={styles.sectionHeader}><h3 style={styles.sectionTitle}>Book returns to collect</h3><span style={styles.activeBadge}>{returnTasks.length}</span></div>
+        {returnTasks.length === 0 ? <p style={styles.emptySubtitle}>No return pickups are waiting.</p> : returnTasks.map((task) => <div key={task.rental_id} style={styles.activeRunCard}>
+          <strong>{task.book_title}</strong><p>Collect from {task.delivery_address}; return to {task.library_name}</p>
+          <button onClick={() => handleAcceptReturn(task.rental_id)} disabled={actionLoadingId === task.rental_id} style={styles.verifyOtpBtn}>Accept return pickup</button>
+        </div>)}
+        {activeReturns.map((run) => <div key={run.id} style={styles.activeRunCard}>
+          <strong>{run.book_title} — Return in transit</strong><p>Deliver to {run.library_name}</p>
+          <div style={styles.otpInputRow}><input type="text" inputMode="numeric" maxLength={4} placeholder="Reader return OTP" value={otpInputs[run.id] || ''}
+            onChange={(e) => setOtpInputs((p) => ({ ...p, [run.id]: e.target.value.replace(/\D/g, '') }))} style={styles.otpInput} />
+            <button onClick={() => handleVerifyReturn(run.id)} disabled={actionLoadingId === run.id || (otpInputs[run.id] || '').length !== 4} style={styles.verifyOtpBtn}>Verify return</button></div>
+          {errorMessages[run.id] && <p style={{ color: '#b91c1c' }}>{errorMessages[run.id]}</p>}
+        </div>)}
+      </div>
+
       <div style={styles.section}>
         <div style={styles.sectionHeader}>
           <div style={styles.sectionTitleGroup}>

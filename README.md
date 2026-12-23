@@ -52,6 +52,8 @@ uvicorn app.main:app --reload
 API runs at: `http://127.0.0.1:8000`  
 Interactive Swagger Documentation: `http://127.0.0.1:8000/docs`
 
+To enable the admin library review screen, set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` in `backend/.env` before the first backend start. The account is created only if that email is not already registered. New library registrations remain pending until an admin approves them.
+
 ### 2. Frontend Setup (React + Vite)
 Open a separate terminal:
 ```powershell
