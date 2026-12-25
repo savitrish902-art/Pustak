@@ -54,6 +54,12 @@ Interactive Swagger Documentation: `http://127.0.0.1:8000/docs`
 
 To enable the admin library review screen, set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` in `backend/.env` before the first backend start. The account is created only if that email is not already registered. New library registrations remain pending until an admin approves them.
 
+New rental handover codes are derived from `SECRET_KEY` and the rental ID. Keep the key stable while rentals are in progress, since changing it invalidates their codes. Older rentals continue to use their existing stored codes.
+
+Login attempts are limited across both sign-in endpoints. Five failed attempts for an email and client address, or thirty failures from one address, trigger a 15-minute lockout. When deploying behind a reverse proxy, configure trusted proxy addresses so the application receives the real client address.
+
+Users can change their password from Profile. Changing it invalidates existing sessions on all devices. This update also requires users with tokens issued before the update to sign in again. New passwords are limited to 72 UTF-8 bytes for bcrypt compatibility.
+
 ### 2. Frontend Setup (React + Vite)
 Open a separate terminal:
 ```powershell

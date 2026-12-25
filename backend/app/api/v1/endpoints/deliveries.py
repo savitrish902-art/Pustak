@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import require_role
+from app.core.otp import verify_rental_otp
 from app.db.session import get_db
 from app.models.user import User, UserRole
 from app.models.rental import Rental, RentalStatus
@@ -138,7 +139,7 @@ def verify_doorstep_otp(
     ensure_otp_not_locked(rental)
 
     # Verify 4-digit OTP match
-    if rental.delivery_otp.strip() != payload.otp_code.strip():
+    if not verify_rental_otp(rental.id, "delivery", rental.delivery_otp, payload.otp_code):
         record_bad_otp(db, rental)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -228,7 +229,7 @@ def verify_return_otp(
     if rental.status != RentalStatus.RETURN_IN_TRANSIT or rental.delivery_partner_id != current_user.id:
         raise HTTPException(status_code=403, detail="You are not assigned to this return.")
     ensure_otp_not_locked(rental)
-    if not rental.return_otp or rental.return_otp != payload.otp_code:
+    if not verify_rental_otp(rental.id, "return", rental.return_otp, payload.otp_code):
         record_bad_otp(db, rental)
         raise HTTPException(status_code=400, detail="Invalid return OTP.")
     returned = db.execute(update(Rental).where(

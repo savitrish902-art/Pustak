@@ -4,6 +4,7 @@ from app.models.book import Book
 from app.models.inventory import LibraryInventory, BookCondition
 from app.models.rental import Rental, RentalStatus
 from app.models.payment import Transaction, TransactionType, TransactionStatus
+from app.models.login_throttle import LoginThrottle
 
 __all__ = [
     "User",
@@ -18,4 +19,5 @@ __all__ = [
     "Transaction",
     "TransactionType",
     "TransactionStatus",
+    "LoginThrottle",
 ]

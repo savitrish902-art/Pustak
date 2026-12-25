@@ -26,6 +26,7 @@ const AppContent: React.FC = () => {
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [activeTab, setActiveTab] = useState<'browse' | 'dashboard' | 'my-rentals' | 'deliveries' | 'admin' | 'profile'>('browse');
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
+  const [notice, setNotice] = useState('');
 
   useEffect(() => {
     if (user?.role === 'delivery_partner') {
@@ -141,8 +142,15 @@ const AppContent: React.FC = () => {
 
       {/* Main Content Area */}
       <main style={styles.main}>
+        {notice && <div role="status" style={{ padding: '12px', marginBottom: '16px', background: '#f0fdf4', color: '#166534', borderRadius: '8px' }}>
+          {notice} <button onClick={() => setNotice('')} style={{ marginLeft: '8px', cursor: 'pointer' }}>Dismiss</button>
+        </div>}
         {activeTab === 'profile' && isAuthenticated ? (
-          <UserProfile />
+          <UserProfile onPasswordChanged={() => {
+            logout();
+            setActiveTab('browse');
+            setNotice('Password changed. Please sign in again on all devices.');
+          }} />
         ) : activeTab === 'my-rentals' && isAuthenticated ? (
           <MyRentalsView />
         ) : activeTab === 'dashboard' && isAuthenticated && user?.role === 'library_owner' ? (

@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_active_user, require_role
+from app.core.otp import rental_otp
 from app.db.session import get_db
 from app.models.user import User, UserRole
 from app.models.library import Library, LibraryStatus
@@ -21,13 +22,12 @@ def format_rental_response(rental: Rental, include_otps: bool = True) -> RentalR
     (such as delivery partners).
     """
     res = RentalResponse.model_validate(rental)
-    if not include_otps:
-        res.delivery_otp = None
-        res.return_otp = None
-    if rental.status in (RentalStatus.ACTIVE, RentalStatus.RETURN_REQUESTED, RentalStatus.RETURN_IN_TRANSIT, RentalStatus.RETURNED, RentalStatus.COMPLETED):
-        res.delivery_otp = None
-    if rental.status not in (RentalStatus.RETURN_REQUESTED,):
-        res.return_otp = None
+    res.delivery_otp = None
+    res.return_otp = None
+    if include_otps and rental.status in (RentalStatus.REQUESTED, RentalStatus.CONFIRMED, RentalStatus.OUT_FOR_DELIVERY):
+        res.delivery_otp = rental_otp(rental.id, "delivery", rental.delivery_otp)
+    if include_otps and rental.status == RentalStatus.RETURN_REQUESTED:
+        res.return_otp = rental_otp(rental.id, "return", rental.return_otp)
     if rental.inventory and rental.inventory.book:
         res.book_title = rental.inventory.book.title
         res.book_author = rental.inventory.book.author

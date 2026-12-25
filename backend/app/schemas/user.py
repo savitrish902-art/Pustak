@@ -36,6 +36,20 @@ class UserCreate(UserBase):
     def validate_password_strength(cls, v: str) -> str:
         if len(v) < 6:
             raise ValueError("Password must be at least 6 characters long.")
+        if len(v.encode("utf-8")) > 72:
+            raise ValueError("Password must be at most 72 UTF-8 bytes.")
+        return v
+
+
+class PasswordChange(BaseModel):
+    current_password: str
+    new_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password(cls, v: str) -> str:
+        if len(v) < 8 or len(v.encode("utf-8")) > 72:
+            raise ValueError("New password must be at least 8 characters and at most 72 UTF-8 bytes.")
         return v
 
 

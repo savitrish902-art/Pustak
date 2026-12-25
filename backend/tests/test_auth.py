@@ -4,6 +4,8 @@ from app.main import app
 from app.db.session import SessionLocal, Base, engine
 from app.models.user import User, UserRole
 from app.core.security import get_password_hash
+from app.core.login_throttle import login_keys
+from app.models.login_throttle import LoginThrottle
 
 client = TestClient(app)
 
@@ -155,3 +157,63 @@ def test_role_based_access_control():
     admin_response = client.get("/api/v1/auth/admin-only-test", headers={"Authorization": f"Bearer {admin_token}"})
     assert admin_response.status_code == 200
     assert "Welcome Admin" in admin_response.json()["message"]
+
+
+def test_login_throttle_shared_between_endpoints():
+    email = "throttle-test@pustak.local"
+    try:
+        for attempt in range(5):
+            if attempt % 2:
+                response = client.post("/api/v1/auth/login-oauth2", data={"username": email, "password": "wrong"})
+            else:
+                response = client.post("/api/v1/auth/login", json={"email": email.upper(), "password": "wrong"})
+            assert response.status_code == 401
+        response = client.post("/api/v1/auth/login", json={"email": email, "password": "wrong"})
+        assert response.status_code == 429
+        assert int(response.headers["Retry-After"]) > 0
+        assert client.post("/api/v1/auth/login-oauth2", data={"username": email, "password": "wrong"}).status_code == 429
+    finally:
+        db = SessionLocal()
+        try:
+            db.query(LoginThrottle).filter(LoginThrottle.key.in_(login_keys(email, "testclient"))).delete(synchronize_session=False)
+            db.commit()
+        finally:
+            db.close()
+
+
+def test_password_change_revokes_existing_tokens():
+    email = "password-change-test@pustak.local"
+    old_password = "OldPassword123!"
+    new_password = "NewPassword456!"
+    try:
+        assert client.post("/api/v1/auth/register", json={
+            "email": email, "password": old_password, "full_name": "Password Test", "role": "reader"
+        }).status_code == 201
+        login = client.post("/api/v1/auth/login", json={"email": email, "password": old_password})
+        token = login.json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+        assert client.post("/api/v1/auth/change-password", headers=headers, json={
+            "current_password": "WrongPassword!", "new_password": new_password
+        }).status_code == 401
+        assert client.get("/api/v1/auth/me", headers=headers).status_code == 200
+        assert client.post("/api/v1/auth/change-password", headers=headers, json={
+            "current_password": old_password, "new_password": new_password
+        }).status_code == 200
+        assert client.get("/api/v1/auth/me", headers=headers).status_code == 401
+        assert client.post("/api/v1/auth/login", json={"email": email, "password": old_password}).status_code == 401
+        assert client.post("/api/v1/auth/login", json={"email": email, "password": new_password}).status_code == 200
+    finally:
+        db = SessionLocal()
+        try:
+            db.query(User).filter(User.email == email).delete(synchronize_session=False)
+            db.commit()
+        finally:
+            db.close()
+
+
+def test_registration_rejects_bcrypt_truncation():
+    response = client.post("/api/v1/auth/register", json={
+        "email": "long-password@pustak.local", "password": "é" * 37,
+        "full_name": "Long Password", "role": "reader"
+    })
+    assert response.status_code == 422

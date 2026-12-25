@@ -1,9 +1,34 @@
 import React from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { LogOut, User, Mail, MapPin, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { authService } from '../../services/authService';
 
-export const UserProfile: React.FC = () => {
+export const UserProfile: React.FC<{ onPasswordChanged: () => void }> = ({ onPasswordChanged }) => {
   const { user, logout } = useAuth();
+  const [currentPassword, setCurrentPassword] = React.useState('');
+  const [newPassword, setNewPassword] = React.useState('');
+  const [confirmation, setConfirmation] = React.useState('');
+  const [passwordError, setPasswordError] = React.useState('');
+  const [saving, setSaving] = React.useState(false);
+
+  const handlePasswordChange = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setPasswordError('');
+    if (newPassword !== confirmation) {
+      setPasswordError('New passwords do not match.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await authService.changePassword(currentPassword, newPassword);
+      onPasswordChanged();
+    } catch (error: any) {
+      const detail = error.response?.data?.detail;
+      setPasswordError(typeof detail === 'string' ? detail : 'Could not change password. Check the password requirements and try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   if (!user) return null;
 
@@ -77,6 +102,15 @@ export const UserProfile: React.FC = () => {
         )}
       </div>
 
+      <form onSubmit={handlePasswordChange} style={styles.passwordForm}>
+        <h3 style={{ margin: 0 }}>Change password</h3>
+        <label>Current password<input style={styles.passwordInput} type="password" autoComplete="current-password" required value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></label>
+        <label>New password<input style={styles.passwordInput} type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={e => setNewPassword(e.target.value)} /></label>
+        <label>Confirm new password<input style={styles.passwordInput} type="password" autoComplete="new-password" required value={confirmation} onChange={e => setConfirmation(e.target.value)} /></label>
+        {passwordError && <p role="alert" style={{ color: '#b91c1c', margin: 0 }}>{passwordError}</p>}
+        <button type="submit" disabled={saving} style={styles.passwordButton}>{saving ? 'Saving…' : 'Update password'}</button>
+      </form>
+
       <button onClick={logout} style={styles.logoutBtn}>
         <LogOut size={16} /> Sign Out
       </button>
@@ -85,6 +119,9 @@ export const UserProfile: React.FC = () => {
 };
 
 const styles: { [key: string]: React.CSSProperties } = {
+  passwordForm: { display: 'grid', gap: '10px', marginBottom: '20px', fontSize: '0.9rem' },
+  passwordInput: { display: 'block', width: '100%', boxSizing: 'border-box', padding: '9px', marginTop: '4px', border: '1px solid #d1d5db', borderRadius: '6px' },
+  passwordButton: { padding: '10px', backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' },
   card: {
     backgroundColor: '#ffffff',
     borderRadius: '12px',

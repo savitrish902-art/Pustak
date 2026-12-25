@@ -26,7 +26,8 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const requestPath = error.config?.url || '';
+    if (error.response?.status === 401 && !['/auth/login', '/auth/login-oauth2', '/auth/change-password'].includes(requestPath)) {
       // If token expired or invalid, remove it
       localStorage.removeItem('pustak_token');
       localStorage.removeItem('pustak_user');

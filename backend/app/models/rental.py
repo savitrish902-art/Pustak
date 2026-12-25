@@ -1,7 +1,6 @@
 import uuid
 from datetime import datetime, timezone, timedelta
 import enum
-import secrets
 from sqlalchemy import Column, String, Integer, Float, DateTime, ForeignKey, Enum
 from sqlalchemy.orm import relationship
 from app.db.session import Base
@@ -17,11 +16,6 @@ class RentalStatus(str, enum.Enum):
     RETURNED = "returned"                     # Returned to library; under condition inspection
     COMPLETED = "completed"                   # Inspection passed; deposit refunded
     CANCELLED = "cancelled"                   # Order cancelled
-
-
-def generate_otp() -> str:
-    """Generate a cryptographically secure 4-digit numeric OTP string."""
-    return f"{secrets.randbelow(9000) + 1000}"
 
 
 class Rental(Base):
@@ -52,9 +46,10 @@ class Rental(Base):
     status = Column(Enum(RentalStatus), default=RentalStatus.REQUESTED, nullable=False)
     delivery_address = Column(String(255), nullable=False)
 
-    # Secure OTPs for verification
-    delivery_otp = Column(String(6), default=generate_otp, nullable=False)
-    return_otp = Column(String(6), default=generate_otp, nullable=False)
+    # A version marker means the code is derived using the server secret.
+    # Numeric values belong to older rentals and remain supported.
+    delivery_otp = Column(String(6), default="v1", nullable=False)
+    return_otp = Column(String(6), default="v1", nullable=False)
     otp_attempts = Column(Integer, default=0, nullable=False)
     otp_locked_until = Column(DateTime, nullable=True)
 

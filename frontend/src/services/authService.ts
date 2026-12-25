@@ -19,4 +19,8 @@ export const authService = {
     const response = await api.get<User>('/auth/me');
     return response.data;
   },
+
+  async changePassword(current_password: string, new_password: string): Promise<void> {
+    await api.post('/auth/change-password', { current_password, new_password });
+  },
 };

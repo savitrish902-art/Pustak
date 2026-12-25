@@ -1,13 +1,15 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
+from sqlalchemy import update
 
 from app.core.config import settings
 from app.core.dependencies import get_current_active_user, require_role
 from app.core.security import get_password_hash, verify_password, create_access_token
+from app.core.login_throttle import login_keys, check_login, record_failure, clear_account_failures
 from app.db.session import get_db
 from app.models.user import User, UserRole
-from app.schemas.user import UserCreate, UserLogin, UserResponse, Token
+from app.schemas.user import UserCreate, UserLogin, UserResponse, Token, PasswordChange
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -56,26 +58,35 @@ def register_user(user_in: UserCreate, db: Session = Depends(get_db)):
     return new_user
 
 
-@router.post("/login", response_model=Token)
-def login(login_data: UserLogin, db: Session = Depends(get_db)):
-    """
-    Authenticate user via JSON credentials and issue a JWT bearer token.
-    """
-    user = db.query(User).filter(User.email == login_data.email).first()
-    if not user or not verify_password(login_data.password, user.hashed_password):
+def authenticate(db: Session, request: Request, email: str, password: str) -> User:
+    email = email.strip().lower()
+    address = request.client.host if request.client else "unknown"
+    keys = login_keys(email, address)
+    check_login(db, keys)
+    user = db.query(User).filter(User.email == email).first()
+    if not user or not verify_password(password, user.hashed_password):
+        record_failure(db, keys)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password.",
             headers={"WWW-Authenticate": "Bearer"},
         )
-
     if not user.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="This account has been disabled."
-        )
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account has been disabled.")
+    # Keep the exact password hash that was verified if a password changes concurrently.
+    db.expunge(user)
+    clear_account_failures(db, keys)
+    return user
 
-    access_token = create_access_token(subject=user.id, role=user.role.value)
+
+@router.post("/login", response_model=Token)
+def login(login_data: UserLogin, request: Request, db: Session = Depends(get_db)):
+    """
+    Authenticate user via JSON credentials and issue a JWT bearer token.
+    """
+    user = authenticate(db, request, login_data.email, login_data.password)
+
+    access_token = create_access_token(subject=user.id, role=user.role.value, hashed_password=user.hashed_password)
     return {
         "access_token": access_token,
         "token_type": "bearer",
@@ -84,24 +95,31 @@ def login(login_data: UserLogin, db: Session = Depends(get_db)):
 
 
 @router.post("/login-oauth2", response_model=dict)
-def login_oauth2(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+def login_oauth2(request: Request, form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     """
     OAuth2 compatible token login for Swagger UI documentation Authorize button.
     (Expects form data: username=email, password=password)
     """
-    user = db.query(User).filter(User.email == form_data.username).first()
-    if not user or not verify_password(form_data.password, user.hashed_password):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect username or password.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+    user = authenticate(db, request, form_data.username, form_data.password)
 
-    if not user.is_active:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account has been disabled.")
-
-    access_token = create_access_token(subject=user.id, role=user.role.value)
+    access_token = create_access_token(subject=user.id, role=user.role.value, hashed_password=user.hashed_password)
     return {"access_token": access_token, "token_type": "bearer"}
+
+
+@router.post("/change-password")
+def change_password(data: PasswordChange, request: Request,
+                    current_user: User = Depends(get_current_active_user), db: Session = Depends(get_db)):
+    verified_user = authenticate(db, request, current_user.email, data.current_password)
+    if verify_password(data.new_password, verified_user.hashed_password):
+        raise HTTPException(status_code=400, detail="Choose a different password.")
+    result = db.execute(update(User).where(
+        User.id == verified_user.id, User.hashed_password == verified_user.hashed_password
+    ).values(hashed_password=get_password_hash(data.new_password)))
+    if result.rowcount != 1:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Password changed concurrently. Sign in again.")
+    db.commit()
+    return {"message": "Password changed. Please sign in again on all devices."}
 
 
 @router.get("/me", response_model=UserResponse)

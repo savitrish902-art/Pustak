@@ -99,6 +99,11 @@ def test_delivery_partner_workflow_and_otp():
     }, headers=headers_reader)
     rental_id = rent_resp.json()["id"]
     reader_delivery_otp = rent_resp.json()["delivery_otp"]
+    db = SessionLocal()
+    stored_rental = db.query(Rental).filter(Rental.id == rental_id).first()
+    assert stored_rental.delivery_otp == "v1" and stored_rental.return_otp == "v1"
+    assert reader_delivery_otp.isascii() and reader_delivery_otp.isdigit()
+    db.close()
 
     # 3. Library Owner confirms & packs the book
     client.put(f"/api/v1/rentals/{rental_id}/confirm", headers=headers_owner)

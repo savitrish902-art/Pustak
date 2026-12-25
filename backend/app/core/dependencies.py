@@ -1,10 +1,12 @@
 from typing import Generator, List
+import hmac
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from jose import jwt, JWTError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.security import password_fingerprint
 from app.db.session import get_db
 from app.models.user import User, UserRole
 from app.schemas.user import TokenPayload
@@ -40,7 +42,8 @@ def get_current_user(
         raise credentials_exception
 
     user = db.query(User).filter(User.id == token_data.sub).first()
-    if user is None:
+    fingerprint = payload.get("pwd")
+    if user is None or not isinstance(fingerprint, str) or not hmac.compare_digest(fingerprint, password_fingerprint(user.hashed_password)):
         raise credentials_exception
     return user
 
