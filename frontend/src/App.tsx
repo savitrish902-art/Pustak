@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LoginForm } from './components/auth/LoginForm';
 import { RegisterForm } from './components/auth/RegisterForm';
+import { PasswordRecovery } from './components/auth/PasswordRecovery';
 import { UserProfile } from './components/auth/UserProfile';
 import { LibraryDashboard } from './components/library/LibraryDashboard';
 import { ReaderDiscoveryView } from './components/reader/ReaderDiscoveryView';
@@ -26,11 +27,16 @@ import {
 
 const AppContent: React.FC = () => {
   const { user, isAuthenticated, isLoading, logout } = useAuth();
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot'>('login');
+  const [resetToken, setResetToken] = useState<string | null>(() => new URLSearchParams(window.location.hash.slice(1)).get('reset'));
   const [activeTab, setActiveTab] = useState<'browse' | 'dashboard' | 'my-rentals' | 'deliveries' | 'admin' | 'profile' | 'notifications'>('browse');
   const notifications = useNotifications(user?.id);
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
   const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    if (resetToken) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  }, [resetToken]);
 
   useEffect(() => {
     if (user?.role === 'delivery_partner') {
@@ -193,17 +199,28 @@ const AppContent: React.FC = () => {
       </main>
 
       {/* Auth Modal */}
-      {showAuthModal && !isAuthenticated && (
+      {showAuthModal && !isAuthenticated && !resetToken && (
         <div style={styles.modalOverlay} onClick={() => setShowAuthModal(false)}>
           <div style={styles.authModalCard} onClick={(e) => e.stopPropagation()}>
             {authMode === 'login' ? (
-              <LoginForm onSwitchToRegister={() => setAuthMode('register')} />
-            ) : (
+              <LoginForm onSwitchToRegister={() => setAuthMode('register')} onForgotPassword={() => setAuthMode('forgot')} />
+            ) : authMode === 'register' ? (
               <RegisterForm onSwitchToLogin={() => setAuthMode('login')} />
+            ) : (
+              <PasswordRecovery onBack={() => setAuthMode('login')} onReset={() => {}} />
             )}
           </div>
         </div>
       )}
+
+      {resetToken && <div style={styles.modalOverlay}>
+        <PasswordRecovery token={resetToken} onBack={() => {
+          setResetToken(null); setAuthMode('login'); setShowAuthModal(!isAuthenticated);
+        }} onReset={() => {
+          setResetToken(null); logout(); setActiveTab('browse'); setAuthMode('login'); setShowAuthModal(false);
+          setNotice('Password reset. Please sign in with your new password.');
+        }} />
+      </div>}
 
       {/* Footer */}
       <footer style={styles.footer}>

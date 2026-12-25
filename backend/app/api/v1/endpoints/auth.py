@@ -1,15 +1,19 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from sqlalchemy import update
 
 from app.core.config import settings
 from app.core.dependencies import get_current_active_user, require_role
-from app.core.security import get_password_hash, verify_password, create_access_token
-from app.core.login_throttle import login_keys, check_login, record_failure, clear_account_failures
+from app.core.security import get_password_hash, verify_password, create_access_token, password_fingerprint
+from app.core.login_throttle import login_keys, reset_request_keys, check_login, record_failure, clear_account_failures
 from app.db.session import get_db
 from app.models.user import User, UserRole
-from app.schemas.user import UserCreate, UserLogin, UserResponse, Token, PasswordChange, ProfileUpdate
+from app.schemas.user import (UserCreate, UserLogin, UserResponse, Token, PasswordChange, ProfileUpdate,
+                              PasswordResetRequest, PasswordResetConfirm)
+from app.models.password_reset import PasswordReset
+from app.services.password_reset import (email_configured, create_reset, send_reset_email, token_digest, now_utc)
+import hmac
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -120,6 +124,52 @@ def change_password(data: PasswordChange, request: Request,
         raise HTTPException(status_code=409, detail="Password changed concurrently. Sign in again.")
     db.commit()
     return {"message": "Password changed. Please sign in again on all devices."}
+
+
+@router.post("/forgot-password")
+def forgot_password(data: PasswordResetRequest, request: Request, tasks: BackgroundTasks,
+                    db: Session = Depends(get_db)):
+    if not email_configured():
+        raise HTTPException(status_code=503, detail="Password recovery email is not configured.")
+    response = {"message": "If an active account exists, a reset link will be emailed."}
+    keys = reset_request_keys(data.email, request.client.host if request.client else "unknown")
+    try:
+        check_login(db, keys)
+    except HTTPException as exc:
+        if exc.status_code == 429:
+            return response
+        raise
+    record_failure(db, keys)
+    user = db.query(User).filter(User.email == data.email, User.is_active.is_(True)).first()
+    if user:
+        token = create_reset(db, user)
+        tasks.add_task(send_reset_email, user.email, token)
+    return response
+
+
+@router.post("/reset-password")
+def reset_password(data: PasswordResetConfirm, db: Session = Depends(get_db)):
+    now = now_utc()
+    reset = db.query(PasswordReset).filter(PasswordReset.token_hash == token_digest(data.token),
+        PasswordReset.used_at.is_(None), PasswordReset.expires_at > now).first()
+    invalid = HTTPException(status_code=400, detail="Reset link is invalid or expired. Request a new link.")
+    if not reset:
+        raise invalid
+    user = db.query(User).filter(User.id == reset.user_id, User.is_active.is_(True)).first()
+    if not user or not hmac.compare_digest(reset.password_fingerprint, password_fingerprint(user.hashed_password)):
+        raise invalid
+    if verify_password(data.new_password, user.hashed_password):
+        raise HTTPException(status_code=400, detail="Choose a different password.")
+    new_hash = get_password_hash(data.new_password)
+    consumed = db.execute(update(PasswordReset).where(PasswordReset.id == reset.id,
+        PasswordReset.used_at.is_(None), PasswordReset.expires_at > now).values(used_at=now))
+    changed = db.execute(update(User).where(User.id == user.id, User.is_active.is_(True),
+        User.hashed_password == user.hashed_password).values(hashed_password=new_hash))
+    if consumed.rowcount != 1 or changed.rowcount != 1:
+        db.rollback()
+        raise invalid
+    db.commit()
+    return {"message": "Password reset. Please sign in with your new password."}
 
 
 @router.get("/me", response_model=UserResponse)

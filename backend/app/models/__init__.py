@@ -6,6 +6,7 @@ from app.models.rental import Rental, RentalStatus
 from app.models.payment import Transaction, TransactionType, TransactionStatus
 from app.models.login_throttle import LoginThrottle
 from app.models.notification import Notification
+from app.models.password_reset import PasswordReset
 
 __all__ = [
     "User",
@@ -22,4 +23,5 @@ __all__ = [
     "TransactionStatus",
     "LoginThrottle",
     "Notification",
+    "PasswordReset",
 ]

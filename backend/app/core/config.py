@@ -19,6 +19,13 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
     BOOTSTRAP_ADMIN_EMAIL: str | None = None
     BOOTSTRAP_ADMIN_PASSWORD: str | None = None
+    FRONTEND_BASE_URL: str = "http://127.0.0.1:5173"
+    SMTP_HOST: str | None = None
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str | None = None
+    SMTP_PASSWORD: str | None = None
+    SMTP_FROM: str | None = None
+    SMTP_USE_SSL: bool = False
 
     # Database: Defaults to SQLite for instant local development.
     # Set to postgresql://postgres:password@localhost:5432/pustak_db in .env when PostgreSQL is installed.

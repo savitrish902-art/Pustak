@@ -4,9 +4,10 @@ import { LogIn, AlertCircle, Loader2 } from 'lucide-react';
 
 interface LoginFormProps {
   onSwitchToRegister: () => void;
+  onForgotPassword: () => void;
 }
 
-export const LoginForm: React.FC<LoginFormProps> = ({ onSwitchToRegister }) => {
+export const LoginForm: React.FC<LoginFormProps> = ({ onSwitchToRegister, onForgotPassword }) => {
   const { login, error, clearError } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -79,6 +80,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSwitchToRegister }) => {
       </form>
 
       <div style={styles.footer}>
+        <div><button type="button" onClick={onForgotPassword} style={styles.linkBtn}>Forgot password?</button></div>
         <span style={styles.footerText}>Don't have an account? </span>
         <button type="button" onClick={onSwitchToRegister} style={styles.linkBtn}>
           Register here

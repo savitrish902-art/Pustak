@@ -64,6 +64,8 @@ Profile editing supports name, phone, address and coordinates. Users can enter c
 
 The Notifications screen shows rental progress to readers and alerts library owners about new requests and returned books awaiting inspection. The unread badge refreshes every 30 seconds while signed in. Notifications are stored in the database and can be marked read individually or together. Email and push delivery are not enabled.
 
+Password recovery requires SMTP settings in `backend/.env`. Set `FRONTEND_BASE_URL` to the public HTTPS website address and configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and, when required, `SMTP_USERNAME` and `SMTP_PASSWORD`. Use `SMTP_USE_SSL=True` for implicit TLS or leave it false for STARTTLS. Reset links expire after 30 minutes and can be used once. Without SMTP configured, recovery returns an unavailable message. Email delivery is attempted in the background and failures are logged without reset links.
+
 ### 2. Frontend Setup (React + Vite)
 Open a separate terminal:
 ```powershell

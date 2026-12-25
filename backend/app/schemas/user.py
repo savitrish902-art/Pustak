@@ -53,6 +53,28 @@ class PasswordChange(BaseModel):
         return v
 
 
+class PasswordResetRequest(BaseModel):
+    email: str = Field(max_length=254)
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, value):
+        value = value.strip().lower()
+        if not EMAIL_REGEX.match(value):
+            raise ValueError("Invalid email address format.")
+        return value
+
+
+class PasswordResetConfirm(BaseModel):
+    token: str = Field(min_length=32, max_length=128)
+    new_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password(cls, value):
+        return PasswordChange.validate_new_password(value)
+
+
 class ProfileUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 

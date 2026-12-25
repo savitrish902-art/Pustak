@@ -28,4 +28,12 @@ export const authService = {
     const response = await api.patch<User>('/auth/me', data);
     return response.data;
   },
+
+  async requestPasswordReset(email: string): Promise<void> {
+    await api.post('/auth/forgot-password', { email });
+  },
+
+  async resetPassword(token: string, new_password: string): Promise<void> {
+    await api.post('/auth/reset-password', { token, new_password });
+  },
 };
