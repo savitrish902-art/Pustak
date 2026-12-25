@@ -383,10 +383,11 @@ export const LibraryDashboard: React.FC = () => {
                     <label>Damage charge ₹<input aria-label="Damage charge" type="number" min="0" max={ord.security_deposit} step="0.01"
                       value={damageFees[ord.id] ?? '0'} onChange={(e) => setDamageFees((p) => ({ ...p, [ord.id]: e.target.value }))} /></label>
                     <button onClick={() => handleCompleteReturn(ord.id)} disabled={inspectionId === ord.id} style={styles.confirmBtn}>
-                      {inspectionId === ord.id ? 'Saving…' : `Inspect & refund ₹${Math.max(0, ord.security_deposit - Number(damageFees[ord.id] || 0)).toFixed(2)}`}
+                      {inspectionId === ord.id ? 'Saving…' : `Inspect & record refund`}
                     </button>
                   </div>}
-                  {ord.status === 'completed' && <span>Refund recorded: ₹{ord.refund_amount.toFixed(2)}</span>}
+                  {ord.status === 'completed' && <span>Refund recorded: ₹{ord.refund_amount.toFixed(2)}
+                    {ord.transactions?.some(t => t.type === 'deposit_refund' && t.status === 'pending') && ' · Pending manual test processing'}</span>}
                 </div>
               </div>
             ))

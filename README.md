@@ -92,3 +92,11 @@ Run `docker compose --env-file compose.env up --build -d`. Open `http://127.0.0.
 The web port is bound to localhost. For public hosting, place a TLS reverse proxy in front of it and set `PUSTAK_FRONTEND_URL` to the public HTTPS address. Set `PUSTAK_TRUSTED_INGRESS_CIDR` to the actual trusted proxy address or narrow network as seen by the web container. The proxy must supply the real client address in `X-Forwarded-For`. Never trust arbitrary client networks. Configure SMTP and email verification as needed. Arrange database backups and monitoring before launch. Payments and refunds remain simulated. The container setup alone does not provide payment processing or public TLS.
 
 GitHub Actions also builds and starts the containers for a readiness check. The API documentation is disabled in the container configuration.
+
+## Razorpay sandbox checkout
+
+The default checkout remains simulated. To try the sandbox, set `PAYMENT_MODE=razorpay_test`, `RAZORPAY_TEST_KEY_ID`, `RAZORPAY_TEST_KEY_SECRET` and `RAZORPAY_TEST_WEBHOOK_SECRET` in the backend environment. Only `rzp_test_` key IDs are accepted. Configure automatic capture and a `payment.captured` webhook pointing to `/api/v1/payments/razorpay-test-webhook` on a publicly reachable HTTPS deployment. Use the same webhook secret in the provider dashboard and backend. Never commit credentials.
+
+The server verifies the checkout signature and fetches captured payment details before creating a rental. Captured payments that cannot be fulfilled and test refunds after cancellation or inspection appear in the admin review screen. Refunds must be processed manually in the Razorpay test dashboard and are not reconciled automatically. Live payments are unsupported. Provider integration was tested with mocks; a real sandbox transaction still requires test credentials and a reachable webhook.
+
+Provider references include the [standard checkout integration](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps) and [webhook validation guidance](https://razorpay.com/docs/webhooks).

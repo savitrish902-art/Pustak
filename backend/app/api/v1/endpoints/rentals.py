@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_active_user, require_role
+from app.core.config import settings
 from app.core.otp import rental_otp
 from app.db.session import get_db
 from app.models.user import User, UserRole
@@ -10,6 +11,7 @@ from app.models.library import Library, LibraryStatus
 from app.models.inventory import LibraryInventory
 from app.models.rental import Rental, RentalStatus
 from app.models.payment import Transaction, TransactionType, TransactionStatus
+from app.models.payment_order import PaymentOrder
 from app.schemas.rental import RentalCreate, RentalResponse, RentalInspection
 from app.services.notifications import notify_rental
 from sqlalchemy import update
@@ -43,6 +45,16 @@ def place_rental_order(
     current_user: User = Depends(require_role([UserRole.READER])),
     db: Session = Depends(get_db),
 ):
+    if settings.PAYMENT_MODE != "simulated":
+        raise HTTPException(status_code=409, detail="Use the payment checkout to place a rental.")
+    rental = build_rental(db, current_user, rental_in)
+    db.commit()
+    db.refresh(rental)
+    return format_rental_response(rental)
+
+
+def build_rental(db: Session, current_user: User, rental_in: RentalCreate,
+                 payment_id: str | None = None, expected_paise: int | None = None) -> Rental:
     """
     Reader rents a book from a library:
     1. Verifies physical copy availability.
@@ -85,6 +97,8 @@ def place_rental_order(
     security_deposit = round(inventory.security_deposit, 2)
     delivery_fee = 30.0  # Flat doorstep delivery fee
     total_paid = round(rental_fee + security_deposit + delivery_fee, 2)
+    if expected_paise is not None and round(total_paid * 100) != expected_paise:
+        raise HTTPException(status_code=409, detail="Rental price changed during checkout.")
 
     # 5. Create Rental record
     new_rental = Rental(
@@ -110,15 +124,21 @@ def place_rental_order(
         amount=total_paid,
         type=TransactionType.INITIAL_PAYMENT,
         status=TransactionStatus.SUCCESS,
-        payment_method="simulated_gateway",
+        payment_method="razorpay_test" if payment_id else "simulated_gateway",
+        **({"gateway_reference": payment_id} if payment_id else {}),
     )
     db.add(payment_transaction)
     notify_rental(db, new_rental, RentalStatus.REQUESTED)
 
-    db.commit()
-    db.refresh(new_rental)
+    return new_rental
 
-    return format_rental_response(new_rental)
+
+def refund_record_fields(db: Session, rental_id: str) -> dict:
+    order = db.query(PaymentOrder).filter(PaymentOrder.rental_id == rental_id).first()
+    if order:
+        return {"status": TransactionStatus.PENDING, "payment_method": "razorpay_test",
+                "gateway_reference": f"pending_{order.provider_payment_id}"}
+    return {"status": TransactionStatus.SUCCESS, "payment_method": "simulated_gateway"}
 
 
 @router.post("/{rental_id}/request-return", response_model=RentalResponse)
@@ -162,8 +182,7 @@ def cancel_rental(
     db.execute(update(LibraryInventory).where(LibraryInventory.id == rental.inventory_id)
                .values(available_copies=LibraryInventory.available_copies + 1))
     db.add(Transaction(rental_id=rental.id, user_id=current_user.id, amount=rental.total_paid,
-                       type=TransactionType.DEPOSIT_REFUND, status=TransactionStatus.SUCCESS,
-                       payment_method="simulated_gateway"))
+                       type=TransactionType.DEPOSIT_REFUND, **refund_record_fields(db, rental.id)))
     notify_rental(db, rental, RentalStatus.CANCELLED)
     db.commit()
     db.refresh(rental)
@@ -198,8 +217,7 @@ def complete_rental_return(
     rental.late_fee = round(late_fee, 2)
     rental.refund_amount = round(max(0, rental.security_deposit - rental.damage_fee - rental.late_fee), 2)
     db.add(Transaction(rental_id=rental.id, user_id=rental.reader_id, amount=rental.refund_amount,
-                       type=TransactionType.DEPOSIT_REFUND, status=TransactionStatus.SUCCESS,
-                       payment_method="simulated_gateway"))
+                       type=TransactionType.DEPOSIT_REFUND, **refund_record_fields(db, rental.id)))
     if rental.late_fee:
         db.add(Transaction(rental_id=rental.id, user_id=rental.reader_id, amount=rental.late_fee,
                            type=TransactionType.LATE_FEE_DEDUCTION, status=TransactionStatus.SUCCESS))

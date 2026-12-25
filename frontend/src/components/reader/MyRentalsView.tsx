@@ -65,7 +65,7 @@ export const MyRentalsView: React.FC = () => {
       case 'returned':
         return { label: 'Returned (Under Inspection)', bg: '#e0e7ff', color: '#3730a3' };
       case 'completed':
-        return { label: 'Completed (Deposit Refunded)', bg: '#ecfdf5', color: '#065f46' };
+        return { label: 'Completed', bg: '#ecfdf5', color: '#065f46' };
       default:
         return { label: status, bg: '#f3f4f6', color: '#374151' };
     }
@@ -159,9 +159,10 @@ export const MyRentalsView: React.FC = () => {
                   <RotateCcw size={15} /> {actionId === r.id ? 'Requesting…' : 'Request book return'}
                 </button>}
                 {(r.status === 'requested' || r.status === 'confirmed') && <button disabled={actionId === r.id} onClick={() => cancelOrder(r.id)} style={styles.refreshBtn}>
-                  {actionId === r.id ? 'Cancelling…' : 'Cancel order (full simulated refund)'}
+                  {actionId === r.id ? 'Cancelling…' : 'Cancel order'}
                 </button>}
-                {r.status === 'completed' && <p>Deposit refund recorded: ₹{r.refund_amount.toFixed(2)} (simulated)</p>}
+                {r.transactions?.filter(t => t.type === 'deposit_refund').map((t, index) =>
+                  <p key={index}>Refund ₹{t.amount.toFixed(2)} · {t.status === 'pending' ? 'Pending manual test processing' : t.status}</p>)}
 
                 {/* Financial Summary */}
                 <div style={styles.financialRow}>

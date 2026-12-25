@@ -2,16 +2,21 @@ import React, { useEffect, useState } from 'react';
 import { Check, RefreshCw, ShieldCheck, X } from 'lucide-react';
 import { libraryService } from '../../services/libraryService';
 import { Library } from '../../types/library';
+import { rentalService } from '../../services/rentalService';
 
 export const AdminDashboard: React.FC = () => {
   const [libraries, setLibraries] = useState<Library[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [paymentReviews, setPaymentReviews] = useState<Awaited<ReturnType<typeof rentalService.getTestPaymentReview>>>([]);
 
   const refresh = async () => {
     setLoading(true); setError(null);
-    try { setLibraries(await libraryService.getAllForAdmin()); }
+    try {
+      const [libs, reviews] = await Promise.all([libraryService.getAllForAdmin(), rentalService.getTestPaymentReview()]);
+      setLibraries(libs); setPaymentReviews(reviews);
+    }
     catch (err: any) { setError(err.response?.data?.detail || 'Could not load library reviews.'); }
     finally { setLoading(false); }
   };
@@ -28,6 +33,11 @@ export const AdminDashboard: React.FC = () => {
   };
 
   return <section style={{ display: 'grid', gap: 18 }}>
+    {paymentReviews.length > 0 && <div style={cardStyle}><div>
+      <h3>Test payments awaiting manual refund</h3>
+      <p>Review these payments in the Razorpay test dashboard. Refunds are not sent automatically.</p>
+      {paymentReviews.map(item => <p key={item.order_id}>{item.payment_id} · ₹{(item.refund_paise / 100).toFixed(2)} · {item.status}</p>)}
+    </div></div>}
     <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
       <div><h2 style={{ margin: 0, color: '#111827' }}>Library review</h2><p style={{ color: '#6b7280' }}>Approve libraries before they appear in nearby discovery.</p></div>
       <button onClick={refresh} style={buttonStyle}><RefreshCw size={16} /> Refresh</button>

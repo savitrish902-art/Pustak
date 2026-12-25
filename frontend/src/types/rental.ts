@@ -41,4 +41,5 @@ export interface RentalOrder {
   book_title?: string | null;
   book_author?: string | null;
   library_name?: string | null;
+  transactions?: { type: string; status: string; payment_method: string; amount: number }[];
 }

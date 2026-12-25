@@ -13,7 +13,7 @@ READER_MESSAGES = {
     RentalStatus.RETURN_IN_TRANSIT: "Your return is on its way to the library.",
     RentalStatus.RETURNED: "The library received your book for inspection.",
     RentalStatus.COMPLETED: "Your return is complete. Check your rental for the refund amount.",
-    RentalStatus.CANCELLED: "Your rental was cancelled. The simulated refund was recorded.",
+    RentalStatus.CANCELLED: "Your rental was cancelled. Check your rental for refund status.",
 }
 
 OWNER_MESSAGES = {

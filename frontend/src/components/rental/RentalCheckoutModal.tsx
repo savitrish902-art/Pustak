@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NearbyStockInfo } from '../../services/bookService';
 import { Book } from '../../types/library';
 import { rentalService } from '../../services/rentalService';
+import { checkoutRazorpayTest } from '../../services/razorpayTest';
 import { RentalOrder } from '../../types/rental';
 import {
   CreditCard,
@@ -38,6 +39,10 @@ export const RentalCheckoutModal: React.FC<RentalCheckoutModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [completedOrder, setCompletedOrder] = useState<RentalOrder | null>(null);
+  const [paymentMode, setPaymentMode] = useState<'simulated' | 'razorpay_test' | null>(null);
+  useEffect(() => {
+    if (isOpen) rentalService.getPaymentMode().then(setPaymentMode).catch(() => setError('Could not load payment settings. Reopen checkout to try again.'));
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -52,15 +57,16 @@ export const RentalCheckoutModal: React.FC<RentalCheckoutModalProps> = ({
     setError(null);
     setIsSubmitting(true);
     try {
-      const order = await rentalService.placeRental({
+      const payload = {
         inventory_id: stockInfo.inventory_id,
         rental_days: rentalDays,
         delivery_address: address,
-      });
+      };
+      const order = paymentMode === 'razorpay_test' ? await checkoutRazorpayTest(payload) : await rentalService.placeRental(payload);
       setCompletedOrder(order);
       onOrderSuccess(order);
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Failed to complete rental checkout.');
+      setError(err.response?.data?.detail || err.message || 'Failed to complete rental checkout.');
     } finally {
       setIsSubmitting(false);
     }
@@ -77,7 +83,7 @@ export const RentalCheckoutModal: React.FC<RentalCheckoutModalProps> = ({
             </div>
             <h3 style={styles.successTitle}>Rental Order Placed!</h3>
             <p style={styles.successSubtitle}>
-              Your simulated payment of <strong>₹{completedOrder.total_paid.toFixed(2)}</strong> was successful.
+              Your {paymentMode === 'razorpay_test' ? 'test' : 'simulated'} payment of <strong>₹{completedOrder.total_paid.toFixed(2)}</strong> was successful.
             </p>
 
             <div style={styles.otpNoticeBox}>
@@ -218,18 +224,19 @@ export const RentalCheckoutModal: React.FC<RentalCheckoutModalProps> = ({
                 </div>
 
                 <div style={styles.depositNote}>
-                  ℹ️ The <strong>₹{securityDeposit.toFixed(2)}</strong> security deposit will be automatically refunded to you once the book is returned and inspected.
+                  {paymentMode === 'razorpay_test' ? 'Test refunds require administrator processing after inspection.' :
+                    <>ℹ️ The <strong>₹{securityDeposit.toFixed(2)}</strong> security deposit is recorded for refund after inspection.</>}
                 </div>
               </div>
 
               {/* Submit / Pay Button */}
-              <button type="submit" disabled={isSubmitting} style={styles.payBtn}>
+              <button type="submit" disabled={isSubmitting || !paymentMode} style={styles.payBtn}>
                 {isSubmitting ? (
                   <span style={styles.btnContent}>
                     <Loader2 size={18} className="animate-spin" /> Processing Demo Payment...
                   </span>
                 ) : (
-                  `Pay ₹${totalPayable.toFixed(2)} (Simulated Gateway)`
+                  `Pay ₹${totalPayable.toFixed(2)} (${paymentMode === 'razorpay_test' ? 'Razorpay Test' : 'Simulated Gateway'})`
                 )}
               </button>
             </form>

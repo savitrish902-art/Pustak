@@ -1,4 +1,4 @@
-from typing import List, Union
+from typing import List, Union, Literal
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     SMTP_FROM: str | None = None
     SMTP_USE_SSL: bool = False
     REQUIRE_VERIFIED_EMAIL: bool = False
+    PAYMENT_MODE: Literal["simulated", "razorpay_test"] = "simulated"
+    RAZORPAY_TEST_KEY_ID: str | None = None
+    RAZORPAY_TEST_KEY_SECRET: str | None = None
+    RAZORPAY_TEST_WEBHOOK_SECRET: str | None = None
 
     # Database: Defaults to SQLite for instant local development.
     # Set to postgresql://postgres:password@localhost:5432/pustak_db in .env when PostgreSQL is installed.
@@ -59,6 +63,11 @@ class Settings(BaseSettings):
     def require_production_secret(self):
         if not self.DEBUG and (self.SECRET_KEY.startswith("insecure-dev-") or len(self.SECRET_KEY) < 32):
             raise ValueError("Set a random SECRET_KEY of at least 32 characters when DEBUG is disabled.")
+        if self.PAYMENT_MODE == "razorpay_test" and not (
+            self.RAZORPAY_TEST_KEY_ID and self.RAZORPAY_TEST_KEY_ID.startswith("rzp_test_") and
+            self.RAZORPAY_TEST_KEY_SECRET and self.RAZORPAY_TEST_WEBHOOK_SECRET
+        ):
+            raise ValueError("Razorpay test mode requires test keys and a webhook secret.")
         return self
 
     model_config = SettingsConfigDict(

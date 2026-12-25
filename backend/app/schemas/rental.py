@@ -23,6 +23,7 @@ class TransactionResponse(BaseModel):
     type: TransactionType
     status: TransactionStatus
     gateway_reference: str
+    payment_method: str
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
