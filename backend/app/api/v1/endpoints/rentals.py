@@ -39,7 +39,7 @@ def format_rental_response(rental: Rental, include_otps: bool = True) -> RentalR
 @router.post("/", response_model=RentalResponse, status_code=status.HTTP_201_CREATED)
 def place_rental_order(
     rental_in: RentalCreate,
-    current_user: User = Depends(get_current_active_user),
+    current_user: User = Depends(require_role([UserRole.READER])),
     db: Session = Depends(get_db),
 ):
     """
@@ -200,7 +200,13 @@ def complete_rental_return(
     if rental.damage_fee:
         db.add(Transaction(rental_id=rental.id, user_id=rental.reader_id, amount=rental.damage_fee,
                            type=TransactionType.DAMAGE_DEDUCTION, status=TransactionStatus.SUCCESS))
-    rental.inventory.available_copies = min(rental.inventory.total_copies, rental.inventory.available_copies + 1)
+    restored = db.execute(update(LibraryInventory).where(
+        LibraryInventory.id == rental.inventory_id,
+        LibraryInventory.available_copies < LibraryInventory.total_copies,
+    ).values(available_copies=LibraryInventory.available_copies + 1))
+    if restored.rowcount != 1:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Stock needs review before completing this return.")
     db.commit()
     db.refresh(rental)
     return format_rental_response(rental, include_otps=False)
@@ -280,7 +286,10 @@ def confirm_and_pack_rental(
             detail=f"Cannot confirm order in status '{rental.status}'.",
         )
 
-    rental.status = RentalStatus.CONFIRMED
+    changed = db.execute(update(Rental).where(Rental.id == rental_id, Rental.status == RentalStatus.REQUESTED)
+                         .values(status=RentalStatus.CONFIRMED))
+    if changed.rowcount != 1:
+        raise HTTPException(status_code=409, detail="Order status changed. Refresh and try again.")
     db.commit()
     db.refresh(rental)
 

@@ -49,6 +49,13 @@ export interface InventoryItem {
   book: Book;
 }
 
+export interface InventoryUpdate {
+  total_copies: number;
+  rental_price_per_day: number;
+  security_deposit: number;
+  condition: BookCondition;
+}
+
 export interface AddBookInventoryData {
   title: string;
   author: string;

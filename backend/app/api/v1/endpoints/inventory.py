@@ -1,6 +1,7 @@
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy import update
 
 from app.core.dependencies import require_role
 from app.db.session import get_db
@@ -128,15 +129,21 @@ def update_inventory_item(
 
     update_data = item_in.model_dump(exclude_unset=True)
     proposed_total = update_data.get("total_copies", inventory_item.total_copies)
-    proposed_available = update_data.get("available_copies", inventory_item.available_copies)
-    if proposed_available > proposed_total:
-        raise HTTPException(status_code=400, detail="Available copies cannot exceed total copies.")
     copies_on_loan = inventory_item.total_copies - inventory_item.available_copies
     if proposed_total < copies_on_loan:
         raise HTTPException(status_code=400, detail="Total copies cannot be lower than the number currently rented.")
-    for field, value in update_data.items():
-        setattr(inventory_item, field, value)
-
+    proposed_available = proposed_total - copies_on_loan
+    if "available_copies" in update_data and update_data["available_copies"] != proposed_available:
+        raise HTTPException(status_code=400, detail="Available copies are calculated from total copies and current rentals.")
+    update_data["available_copies"] = proposed_available
+    changed = db.execute(update(LibraryInventory).where(
+        LibraryInventory.id == inventory_id,
+        LibraryInventory.total_copies == inventory_item.total_copies,
+        LibraryInventory.available_copies == inventory_item.available_copies,
+    ).values(**update_data).execution_options(synchronize_session=False))
+    if changed.rowcount != 1:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Stock changed. Refresh and try again.")
     db.commit()
     db.refresh(inventory_item)
     return inventory_item
@@ -172,6 +179,9 @@ def remove_inventory_item(
             detail="Inventory item not found.",
         )
 
+    from app.models.rental import Rental
+    if db.query(Rental.id).filter(Rental.inventory_id == inventory_id).first():
+        raise HTTPException(status_code=409, detail="Inventory with rental history cannot be deleted.")
     db.delete(inventory_item)
     db.commit()
     return None

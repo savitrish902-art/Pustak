@@ -98,6 +98,7 @@ def test_rental_order_lifecycle():
         "rental_days": 14,
         "delivery_address": "Bag End, Door 1, New Delhi"
     }
+    assert client.post("/api/v1/rentals/", json=rental_payload, headers=headers_owner).status_code == 403
     rent_resp = client.post("/api/v1/rentals/", json=rental_payload, headers=headers_reader)
     assert rent_resp.status_code == 201
     rental_data = rent_resp.json()
@@ -144,3 +145,9 @@ def test_rental_order_lifecycle():
     assert cancel_resp.json()["status"] == "cancelled"
     my_inv = client.get("/api/v1/inventory/my-library", headers=headers_owner).json()
     assert my_inv[0]["available_copies"] == 1
+    updated = client.put(f"/api/v1/inventory/{inventory_id}", json={"total_copies": 3}, headers=headers_owner)
+    assert updated.status_code == 200
+    assert updated.json()["available_copies"] == 2
+    assert client.put(f"/api/v1/inventory/{inventory_id}", json={"available_copies": 3}, headers=headers_owner).status_code == 400
+    assert client.put(f"/api/v1/inventory/{inventory_id}", json={"total_copies": None}, headers=headers_owner).status_code == 422
+    assert client.delete(f"/api/v1/inventory/{inventory_id}", headers=headers_owner).status_code == 409

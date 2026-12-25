@@ -10,6 +10,7 @@ import {
 import { RentalOrder } from '../../types/rental';
 import { RegisterLibraryModal } from './RegisterLibraryModal';
 import { AddBookModal } from './AddBookModal';
+import { InventoryEditor } from './InventoryEditor';
 import {
   Building2,
   BookOpen,
@@ -35,6 +36,7 @@ export const LibraryDashboard: React.FC = () => {
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [damageFees, setDamageFees] = useState<Record<string, string>>({});
   const [inspectionId, setInspectionId] = useState<string | null>(null);
+  const [editingInventory, setEditingInventory] = useState<InventoryItem | null>(null);
 
   const fetchLibraryData = async () => {
     setIsLoading(true);
@@ -234,6 +236,11 @@ export const LibraryDashboard: React.FC = () => {
       {/* Tab 1: Inventory Shelf */}
       {activeTab === 'inventory' && (
         <div>
+          {editingInventory && <InventoryEditor item={editingInventory} onCancel={() => setEditingInventory(null)}
+            onSaved={updated => {
+              setInventory(items => items.map(item => item.id === updated.id ? updated : item));
+              setEditingInventory(null);
+            }} />}
           {inventory.length === 0 ? (
             <div style={styles.emptyState}>
               <Sparkles size={40} color="#9ca3af" />
@@ -256,6 +263,7 @@ export const LibraryDashboard: React.FC = () => {
                     <th style={styles.th}>Copies (Avail/Total)</th>
                     <th style={styles.th}>Daily Rent</th>
                     <th style={styles.th}>Deposit</th>
+                    <th style={styles.th}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -304,6 +312,7 @@ export const LibraryDashboard: React.FC = () => {
                       <td style={styles.td}>
                         <span style={styles.deposit}>₹{item.security_deposit.toFixed(2)}</span>
                       </td>
+                      <td style={styles.td}><button onClick={() => setEditingInventory(item)}>Edit stock</button></td>
                     </tr>
                   ))}
                 </tbody>

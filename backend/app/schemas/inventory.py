@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.models.inventory import BookCondition
 from app.schemas.book import BookResponse
 
@@ -15,12 +15,20 @@ class InventoryCreate(BaseModel):
 
 
 class InventoryUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     total_copies: Optional[int] = Field(None, ge=1)
     available_copies: Optional[int] = Field(None, ge=0)
     rental_price_per_day: Optional[float] = Field(None, gt=0.0)
     security_deposit: Optional[float] = Field(None, ge=0.0)
     condition: Optional[BookCondition] = None
-    baseline_photo_url: Optional[str] = None
+    baseline_photo_url: Optional[str] = Field(None, max_length=500)
+
+    @model_validator(mode="after")
+    def reject_null_values(self):
+        for field in self.model_fields_set - {"baseline_photo_url"}:
+            if getattr(self, field) is None:
+                raise ValueError(f"{field} cannot be null.")
+        return self
 
 
 class InventoryResponse(BaseModel):

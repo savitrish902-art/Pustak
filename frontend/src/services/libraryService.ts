@@ -3,6 +3,7 @@ import {
   Library,
   LibraryCreateData,
   InventoryItem,
+  InventoryUpdate,
   AddBookInventoryData,
   Book,
 } from '../types/library';
@@ -30,6 +31,11 @@ export const libraryService = {
   // Get current library owner's inventory
   async getMyInventory(): Promise<InventoryItem[]> {
     const response = await api.get<InventoryItem[]>('/inventory/my-library');
+    return response.data;
+  },
+
+  async updateInventory(id: string, data: InventoryUpdate): Promise<InventoryItem> {
+    const response = await api.put<InventoryItem>(`/inventory/${id}`, data);
     return response.data;
   },
 
