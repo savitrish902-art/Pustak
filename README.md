@@ -62,6 +62,8 @@ Users can change their password from Profile. Changing it invalidates existing s
 
 Profile editing supports name, phone, address and coordinates. Users can enter coordinates or grant browser location access. Changing an address without supplying coordinates clears the previous coordinates. Existing rental delivery addresses remain unchanged.
 
+The Notifications screen shows rental progress to readers and alerts library owners about new requests and returned books awaiting inspection. The unread badge refreshes every 30 seconds while signed in. Notifications are stored in the database and can be marked read individually or together. Email and push delivery are not enabled.
+
 ### 2. Frontend Setup (React + Vite)
 Open a separate terminal:
 ```powershell

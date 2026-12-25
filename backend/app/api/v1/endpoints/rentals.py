@@ -11,6 +11,7 @@ from app.models.inventory import LibraryInventory
 from app.models.rental import Rental, RentalStatus
 from app.models.payment import Transaction, TransactionType, TransactionStatus
 from app.schemas.rental import RentalCreate, RentalResponse, RentalInspection
+from app.services.notifications import notify_rental
 from sqlalchemy import update
 
 router = APIRouter(prefix="/rentals", tags=["Rentals & Orders"])
@@ -110,6 +111,7 @@ def place_rental_order(
         payment_method="simulated_gateway",
     )
     db.add(payment_transaction)
+    notify_rental(db, new_rental, RentalStatus.REQUESTED)
 
     db.commit()
     db.refresh(new_rental)
@@ -132,6 +134,7 @@ def request_rental_return(
                          .values(status=RentalStatus.RETURN_REQUESTED))
     if changed.rowcount != 1:
         raise HTTPException(status_code=400, detail="Rental is no longer active.")
+    notify_rental(db, rental, RentalStatus.RETURN_REQUESTED)
     db.commit()
     db.refresh(rental)
     return format_rental_response(rental, include_otps=True)
@@ -159,6 +162,7 @@ def cancel_rental(
     db.add(Transaction(rental_id=rental.id, user_id=current_user.id, amount=rental.total_paid,
                        type=TransactionType.DEPOSIT_REFUND, status=TransactionStatus.SUCCESS,
                        payment_method="simulated_gateway"))
+    notify_rental(db, rental, RentalStatus.CANCELLED)
     db.commit()
     db.refresh(rental)
     return format_rental_response(rental, include_otps=False)
@@ -207,6 +211,7 @@ def complete_rental_return(
     if restored.rowcount != 1:
         db.rollback()
         raise HTTPException(status_code=409, detail="Stock needs review before completing this return.")
+    notify_rental(db, rental, RentalStatus.COMPLETED)
     db.commit()
     db.refresh(rental)
     return format_rental_response(rental, include_otps=False)
@@ -290,6 +295,7 @@ def confirm_and_pack_rental(
                          .values(status=RentalStatus.CONFIRMED))
     if changed.rowcount != 1:
         raise HTTPException(status_code=409, detail="Order status changed. Refresh and try again.")
+    notify_rental(db, rental, RentalStatus.CONFIRMED)
     db.commit()
     db.refresh(rental)
 

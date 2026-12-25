@@ -220,3 +220,18 @@ def test_delivery_partner_workflow_and_otp():
     assert complete_return.status_code == 200
     assert complete_return.json()["status"] == "completed"
     assert complete_return.json()["refund_amount"] == 25.0
+
+    notifications = client.get("/api/v1/notifications/", headers=headers_reader).json()
+    assert notifications["unread_count"] == 8
+    assert {item["event"] for item in notifications["items"]} == {
+        "requested", "confirmed", "out_for_delivery", "active", "return_requested",
+        "return_in_transit", "returned", "completed"
+    }
+    notification_id = notifications["items"][0]["id"]
+    assert client.post(f"/api/v1/notifications/{notification_id}/read", headers=headers_driver).status_code == 404
+    assert client.post(f"/api/v1/notifications/{notification_id}/read", headers=headers_reader).status_code == 200
+    assert client.get("/api/v1/notifications/", headers=headers_reader).json()["unread_count"] == 7
+    assert client.post("/api/v1/notifications/read-all", headers=headers_reader).status_code == 200
+    assert client.get("/api/v1/notifications/", headers=headers_reader).json()["unread_count"] == 0
+    owner_notifications = client.get("/api/v1/notifications/", headers=headers_owner).json()
+    assert {item["event"] for item in owner_notifications["items"]} == {"requested", "returned"}

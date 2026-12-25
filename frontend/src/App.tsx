@@ -8,6 +8,8 @@ import { ReaderDiscoveryView } from './components/reader/ReaderDiscoveryView';
 import { MyRentalsView } from './components/reader/MyRentalsView';
 import { DeliveryPartnerDashboard } from './components/delivery/DeliveryPartnerDashboard';
 import { AdminDashboard } from './components/admin/AdminDashboard';
+import { NotificationsView } from './components/NotificationsView';
+import { useNotifications } from './hooks/useNotifications';
 import {
   BookOpen,
   CheckCircle2,
@@ -19,12 +21,14 @@ import {
   ShieldCheck,
   LogOut,
   LogIn,
+  Bell,
 } from 'lucide-react';
 
 const AppContent: React.FC = () => {
   const { user, isAuthenticated, isLoading, logout } = useAuth();
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
-  const [activeTab, setActiveTab] = useState<'browse' | 'dashboard' | 'my-rentals' | 'deliveries' | 'admin' | 'profile'>('browse');
+  const [activeTab, setActiveTab] = useState<'browse' | 'dashboard' | 'my-rentals' | 'deliveries' | 'admin' | 'profile' | 'notifications'>('browse');
+  const notifications = useNotifications(user?.id);
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
   const [notice, setNotice] = useState('');
 
@@ -117,6 +121,10 @@ const AppContent: React.FC = () => {
                 <ShieldCheck size={16} /> Admin
               </button>}
 
+              <button onClick={() => setActiveTab('notifications')} style={styles.tabBtn} aria-label={`Notifications, ${notifications.unread} unread`}>
+                <Bell size={16} /> Notifications {notifications.unread > 0 && `(${notifications.unread})`}
+              </button>
+
               <button
                 onClick={() => setActiveTab('profile')}
                 style={{
@@ -145,7 +153,9 @@ const AppContent: React.FC = () => {
         {notice && <div role="status" style={{ padding: '12px', marginBottom: '16px', background: '#f0fdf4', color: '#166534', borderRadius: '8px' }}>
           {notice} <button onClick={() => setNotice('')} style={{ marginLeft: '8px', cursor: 'pointer' }}>Dismiss</button>
         </div>}
-        {activeTab === 'profile' && isAuthenticated ? (
+        {activeTab === 'notifications' && isAuthenticated ? (
+          <NotificationsView notifications={notifications} />
+        ) : activeTab === 'profile' && isAuthenticated ? (
           <UserProfile onPasswordChanged={() => {
             logout();
             setActiveTab('browse');

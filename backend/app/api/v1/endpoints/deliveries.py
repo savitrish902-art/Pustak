@@ -11,6 +11,7 @@ from app.models.rental import Rental, RentalStatus
 from app.schemas.rental import RentalResponse
 from app.schemas.delivery import OTPVerifyPayload, DeliveryTaskResponse
 from app.api.v1.endpoints.rentals import format_rental_response
+from app.services.notifications import notify_rental
 from sqlalchemy import update
 from sqlalchemy import case
 
@@ -97,6 +98,7 @@ def accept_and_pickup_delivery(
             detail=f"Cannot pick up order in status '{rental.status}'.",
         )
 
+    notify_rental(db, rental, RentalStatus.OUT_FOR_DELIVERY)
     db.commit()
     rental = db.query(Rental).filter(Rental.id == rental_id).first()
     db.refresh(rental)
@@ -156,6 +158,7 @@ def verify_doorstep_otp(
         raise HTTPException(status_code=400, detail="Delivery was already completed.")
     db.execute(update(Rental).where(Rental.id == rental_id).values(otp_attempts=0, otp_locked_until=None))
 
+    notify_rental(db, rental, RentalStatus.ACTIVE)
     db.commit()
     db.refresh(rental)
 
@@ -211,6 +214,8 @@ def accept_return(
                          .values(status=RentalStatus.RETURN_IN_TRANSIT, delivery_partner_id=current_user.id))
     if claimed.rowcount != 1:
         raise HTTPException(status_code=400, detail="Return task is unavailable.")
+    rental = db.query(Rental).filter(Rental.id == rental_id).first()
+    notify_rental(db, rental, RentalStatus.RETURN_IN_TRANSIT)
     db.commit()
     rental = db.query(Rental).filter(Rental.id == rental_id).first()
     return format_rental_response(rental, include_otps=False)
@@ -239,6 +244,7 @@ def verify_return_otp(
     if returned.rowcount != 1:
         raise HTTPException(status_code=400, detail="Return was already verified.")
     db.execute(update(Rental).where(Rental.id == rental_id).values(otp_attempts=0, otp_locked_until=None))
+    notify_rental(db, rental, RentalStatus.RETURNED)
     db.commit()
     db.refresh(rental)
     return format_rental_response(rental, include_otps=False)
