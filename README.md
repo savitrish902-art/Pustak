@@ -78,3 +78,7 @@ npm install
 npm run dev
 ```
 Frontend runs at: `http://localhost:5173`
+
+## Automated checks
+
+From `backend`, run `python -m pytest -q`. The test setup always uses a temporary SQLite database, even if `DATABASE_URL` points to your local database. From `frontend`, run `npm ci` and `npm run build`. GitHub Actions runs both checks on pushes to `main` and pull requests.
