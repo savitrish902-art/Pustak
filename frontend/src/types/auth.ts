@@ -18,6 +18,14 @@ export interface LoginCredentials {
   password: string;
 }
 
+export interface ProfileUpdate {
+  full_name: string;
+  phone: string | null;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+}
+
 export interface RegisterData {
   email: string;
   password: string;

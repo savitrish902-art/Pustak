@@ -1,5 +1,5 @@
 import api from './api';
-import { AuthResponse, LoginCredentials, RegisterData, User } from '../types/auth';
+import { AuthResponse, LoginCredentials, ProfileUpdate, RegisterData, User } from '../types/auth';
 
 export const authService = {
   // Register a new user
@@ -22,5 +22,10 @@ export const authService = {
 
   async changePassword(current_password: string, new_password: string): Promise<void> {
     await api.post('/auth/change-password', { current_password, new_password });
+  },
+
+  async updateProfile(data: ProfileUpdate): Promise<User> {
+    const response = await api.patch<User>('/auth/me', data);
+    return response.data;
   },
 };

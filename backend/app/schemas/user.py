@@ -1,7 +1,7 @@
 import re
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from app.models.user import UserRole
 
 # Standard RFC-compliant email regex
@@ -51,6 +51,37 @@ class PasswordChange(BaseModel):
         if len(v) < 8 or len(v.encode("utf-8")) > 72:
             raise ValueError("New password must be at least 8 characters and at most 72 UTF-8 bytes.")
         return v
+
+
+class ProfileUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    full_name: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    phone: Optional[str] = Field(default=None, max_length=20)
+    address: Optional[str] = Field(default=None, max_length=255)
+    latitude: Optional[float] = Field(default=None, ge=-90, le=90)
+    longitude: Optional[float] = Field(default=None, ge=-180, le=180)
+
+    @field_validator("full_name", "phone", "address", mode="before")
+    @classmethod
+    def trim_text(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("full_name")
+    @classmethod
+    def require_name(cls, value):
+        if value is None:
+            raise ValueError("Name cannot be null.")
+        return value
+
+    @model_validator(mode="after")
+    def coordinate_pair(self):
+        fields = self.model_fields_set
+        if ("latitude" in fields) != ("longitude" in fields):
+            raise ValueError("Provide both latitude and longitude.")
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("Coordinates must both be set or both be cleared.")
+        return self
 
 
 # Schema for User Login request

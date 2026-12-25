@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { User, LoginCredentials, RegisterData } from '../types/auth';
+import { User, LoginCredentials, ProfileUpdate, RegisterData } from '../types/auth';
 import { authService } from '../services/authService';
 
 interface AuthContextType {
@@ -9,6 +9,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (credentials: LoginCredentials) => Promise<void>;
   register: (data: RegisterData) => Promise<void>;
+  updateProfile: (data: ProfileUpdate) => Promise<void>;
   logout: () => void;
   error: string | null;
   clearError: () => void;
@@ -92,6 +93,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.removeItem('pustak_user');
   };
 
+  const updateProfile = async (data: ProfileUpdate) => {
+    const updated = await authService.updateProfile(data);
+    setUser(updated);
+    localStorage.setItem('pustak_user', JSON.stringify(updated));
+  };
+
   const clearError = () => setError(null);
 
   return (
@@ -103,6 +110,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isLoading,
         login,
         register,
+        updateProfile,
         logout,
         error,
         clearError,

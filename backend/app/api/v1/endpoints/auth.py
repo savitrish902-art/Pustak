@@ -9,7 +9,7 @@ from app.core.security import get_password_hash, verify_password, create_access_
 from app.core.login_throttle import login_keys, check_login, record_failure, clear_account_failures
 from app.db.session import get_db
 from app.models.user import User, UserRole
-from app.schemas.user import UserCreate, UserLogin, UserResponse, Token, PasswordChange
+from app.schemas.user import UserCreate, UserLogin, UserResponse, Token, PasswordChange, ProfileUpdate
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -128,6 +128,19 @@ def get_current_user_profile(current_user: User = Depends(get_current_active_use
     Protected endpoint: Returns the profile of the currently logged-in user.
     Requires Authorization: Bearer <token>
     """
+    return current_user
+
+
+@router.patch("/me", response_model=UserResponse)
+def update_profile(data: ProfileUpdate, current_user: User = Depends(get_current_active_user),
+                   db: Session = Depends(get_db)):
+    changes = data.model_dump(exclude_unset=True)
+    if "address" in changes and changes["address"] != current_user.address and "latitude" not in changes:
+        changes.update(latitude=None, longitude=None)
+    for field, value in changes.items():
+        setattr(current_user, field, value)
+    db.commit()
+    db.refresh(current_user)
     return current_user
 
 

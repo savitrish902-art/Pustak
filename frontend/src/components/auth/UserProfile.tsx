@@ -2,9 +2,12 @@ import React from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { LogOut, User, Mail, MapPin, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { authService } from '../../services/authService';
+import { ProfileEditor } from './ProfileEditor';
 
 export const UserProfile: React.FC<{ onPasswordChanged: () => void }> = ({ onPasswordChanged }) => {
   const { user, logout } = useAuth();
+  const [editing, setEditing] = React.useState(false);
+  const [profileSaved, setProfileSaved] = React.useState(false);
   const [currentPassword, setCurrentPassword] = React.useState('');
   const [newPassword, setNewPassword] = React.useState('');
   const [confirmation, setConfirmation] = React.useState('');
@@ -91,7 +94,8 @@ export const UserProfile: React.FC<{ onPasswordChanged: () => void }> = ({ onPas
           </div>
         )}
 
-        {user.latitude && user.longitude && (
+        {user.phone && <div style={styles.detailItem}><span style={styles.detailLabel}>Phone:</span> {user.phone}</div>}
+        {user.latitude != null && user.longitude != null && (
           <div style={styles.detailItem}>
             <MapPin size={16} color="#6b7280" />
             <span style={styles.detailLabel}>Coordinates:</span>
@@ -102,7 +106,13 @@ export const UserProfile: React.FC<{ onPasswordChanged: () => void }> = ({ onPas
         )}
       </div>
 
-      <form onSubmit={handlePasswordChange} style={styles.passwordForm}>
+      {editing ? <ProfileEditor user={user} onCancel={() => setEditing(false)} onSaved={() => {
+        setEditing(false);
+        setProfileSaved(true);
+      }} /> : <button style={styles.passwordButton} onClick={() => { setEditing(true); setProfileSaved(false); }}>Edit profile</button>}
+      {profileSaved && <p role="status" style={{ color: '#166534' }}>Profile saved.</p>}
+
+      <form onSubmit={handlePasswordChange} style={{ ...styles.passwordForm, marginTop: '20px' }}>
         <h3 style={{ margin: 0 }}>Change password</h3>
         <label>Current password<input style={styles.passwordInput} type="password" autoComplete="current-password" required value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></label>
         <label>New password<input style={styles.passwordInput} type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={e => setNewPassword(e.target.value)} /></label>

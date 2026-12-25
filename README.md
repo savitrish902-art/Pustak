@@ -60,6 +60,8 @@ Login attempts are limited across both sign-in endpoints. Five failed attempts f
 
 Users can change their password from Profile. Changing it invalidates existing sessions on all devices. This update also requires users with tokens issued before the update to sign in again. New passwords are limited to 72 UTF-8 bytes for bcrypt compatibility.
 
+Profile editing supports name, phone, address and coordinates. Users can enter coordinates or grant browser location access. Changing an address without supplying coordinates clears the previous coordinates. Existing rental delivery addresses remain unchanged.
+
 ### 2. Frontend Setup (React + Vite)
 Open a separate terminal:
 ```powershell

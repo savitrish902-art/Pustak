@@ -217,3 +217,38 @@ def test_registration_rejects_bcrypt_truncation():
         "full_name": "Long Password", "role": "reader"
     })
     assert response.status_code == 422
+
+
+def test_profile_update_validates_and_preserves_identity():
+    email = "profile-test@pustak.local"
+    try:
+        assert client.post("/api/v1/auth/register", json={
+            "email": email, "password": "ProfilePassword123!", "full_name": "Profile Test", "role": "reader"
+        }).status_code == 201
+        token = client.post("/api/v1/auth/login", json={"email": email, "password": "ProfilePassword123!"}).json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+        endpoint = "/api/v1/auth/me"
+        assert client.patch(endpoint, json={"full_name": "Unauthorized"}).status_code == 401
+        assert client.patch(endpoint, headers=headers, json={"role": "admin"}).status_code == 422
+        assert client.patch(endpoint, headers=headers, json={"latitude": 91, "longitude": 0}).status_code == 422
+        assert client.patch(endpoint, headers=headers, json={"latitude": 10}).status_code == 422
+        assert client.patch(endpoint, headers=headers, json={"full_name": "   "}).status_code == 422
+        response = client.patch(endpoint, headers=headers, json={
+            "full_name": " Updated Name ", "phone": "+919876543210", "address": "First address",
+            "latitude": 0, "longitude": 0
+        })
+        assert response.status_code == 200
+        assert response.json()["full_name"] == "Updated Name"
+        assert response.json()["latitude"] == 0
+        assert client.get(endpoint, headers=headers).json()["role"] == "reader"
+        response = client.patch(endpoint, headers=headers, json={"address": "Second address"})
+        assert response.json()["latitude"] is None
+        assert response.json()["longitude"] is None
+        assert client.patch(endpoint, headers=headers, json={"phone": None}).json()["phone"] is None
+    finally:
+        db = SessionLocal()
+        try:
+            db.query(User).filter(User.email == email).delete(synchronize_session=False)
+            db.commit()
+        finally:
+            db.close()
