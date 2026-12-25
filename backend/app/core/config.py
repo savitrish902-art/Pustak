@@ -1,5 +1,5 @@
 from typing import List, Union
-from pydantic import AnyHttpUrl, field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "PUSTAK API"
     API_V1_STR: str = "/api/v1"
     DEBUG: bool = True
+    ENABLE_API_DOCS: bool = True
 
     # Security: In production, override this in the .env file!
     SECRET_KEY: str = "insecure-dev-secret-key-change-me-in-production-12345"
@@ -53,6 +54,12 @@ class Settings(BaseSettings):
         if not info.data.get("DEBUG", True) and (value.startswith("insecure-dev-") or len(value) < 32):
             raise ValueError("Set a random SECRET_KEY of at least 32 characters when DEBUG is disabled.")
         return value
+
+    @model_validator(mode="after")
+    def require_production_secret(self):
+        if not self.DEBUG and (self.SECRET_KEY.startswith("insecure-dev-") or len(self.SECRET_KEY) < 32):
+            raise ValueError("Set a random SECRET_KEY of at least 32 characters when DEBUG is disabled.")
+        return self
 
     model_config = SettingsConfigDict(
         env_file=".env",

@@ -82,3 +82,13 @@ Frontend runs at: `http://localhost:5173`
 ## Automated checks
 
 From `backend`, run `python -m pytest -q`. The test setup always uses a temporary SQLite database, even if `DATABASE_URL` points to your local database. From `frontend`, run `npm ci` and `npm run build`. GitHub Actions runs both checks on pushes to `main` and pull requests.
+
+## Container deployment
+
+The container setup runs the website, API and PostgreSQL together. Docker with Compose is required. From the project root, copy `compose.env.example` to `compose.env`. Generate separate random hexadecimal values for `PUSTAK_DB_PASSWORD` and `PUSTAK_SECRET_KEY` using `python -c "import secrets; print(secrets.token_hex(32))"` twice. The database password must be URL-safe because it is included in the connection URL. Keep `compose.env` private.
+
+Run `docker compose --env-file compose.env up --build -d`. Open `http://127.0.0.1:8080`. Check service status with `docker compose --env-file compose.env ps` and logs with `docker compose --env-file compose.env logs`. Stop services with `docker compose --env-file compose.env down`. The named database volume persists across stops.
+
+The web port is bound to localhost. For public hosting, place a TLS reverse proxy in front of it and set `PUSTAK_FRONTEND_URL` to the public HTTPS address. Set `PUSTAK_TRUSTED_INGRESS_CIDR` to the actual trusted proxy address or narrow network as seen by the web container. The proxy must supply the real client address in `X-Forwarded-For`. Never trust arbitrary client networks. Configure SMTP and email verification as needed. Arrange database backups and monitoring before launch. Payments and refunds remain simulated. The container setup alone does not provide payment processing or public TLS.
+
+GitHub Actions also builds and starts the containers for a readiness check. The API documentation is disabled in the container configuration.
