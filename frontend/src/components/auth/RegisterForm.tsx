@@ -16,13 +16,14 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin }) =
   const [role, setRole] = useState<UserRole>('reader');
   const [address, setAddress] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [verificationNeeded, setVerificationNeeded] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     clearError();
     setIsSubmitting(true);
     try {
-      await register({
+      const signedIn = await register({
         full_name: fullName,
         email,
         password,
@@ -33,12 +34,18 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin }) =
         latitude: 28.6139,
         longitude: 77.2090,
       });
+      if (!signedIn) setVerificationNeeded(true);
     } catch {
       // Error handled by AuthContext
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  if (verificationNeeded) return <div style={styles.card}>
+    <h2>Check your email</h2><p role="status">Your account was created. Use the verification link in your email before signing in.</p>
+    <button onClick={onSwitchToLogin}>Back to sign in</button>
+  </div>;
 
   return (
     <div style={styles.card}>

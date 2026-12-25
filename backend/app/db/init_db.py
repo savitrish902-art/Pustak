@@ -16,7 +16,10 @@ def init_db():
     # create_all does not add columns to an existing database. Keep these additive
     # OTP fields compatible with existing SQLite and PostgreSQL installations.
     rental_columns = {column["name"] for column in inspect(engine).get_columns("rentals")}
+    user_columns = {column["name"] for column in inspect(engine).get_columns("users")}
     with engine.begin() as connection:
+        if "email_verified_at" not in user_columns:
+            connection.execute(text("ALTER TABLE users ADD COLUMN email_verified_at TIMESTAMP NULL"))
         if "otp_attempts" not in rental_columns:
             connection.execute(text("ALTER TABLE rentals ADD COLUMN otp_attempts INTEGER NOT NULL DEFAULT 0"))
         if "otp_locked_until" not in rental_columns:

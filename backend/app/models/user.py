@@ -32,6 +32,7 @@ class User(Base):
     address = Column(String(255), nullable=True)
     
     is_active = Column(Boolean, default=True, nullable=False)
+    email_verified_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
 
     def __repr__(self):

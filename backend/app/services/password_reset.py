@@ -1,10 +1,6 @@
 import hashlib
-import logging
 import secrets
-import smtplib
-import ssl
 from datetime import datetime, timedelta, timezone
-from email.message import EmailMessage
 from urllib.parse import urlsplit
 
 from sqlalchemy import delete
@@ -14,8 +10,8 @@ from app.core.config import settings
 from app.core.security import password_fingerprint
 from app.models.password_reset import PasswordReset
 from app.models.user import User
+from app.services.mailer import send_email
 
-logger = logging.getLogger(__name__)
 RESET_MINUTES = 30
 
 
@@ -47,24 +43,6 @@ def create_reset(db: Session, user: User) -> str:
 
 
 def send_reset_email(email: str, token: str) -> None:
-    try:
-        message = EmailMessage()
-        message["From"] = settings.SMTP_FROM
-        message["To"] = email
-        message["Subject"] = "Reset your PUSTAK password"
-        link = f"{settings.FRONTEND_BASE_URL.rstrip('/')}" + f"/#reset={token}"
-        message.set_content(f"Use this link to reset your password within {RESET_MINUTES} minutes.\n\n{link}\n\nIf you did not request this, you can ignore this email.")
-        context = ssl.create_default_context()
-        if settings.SMTP_USE_SSL:
-            connection = smtplib.SMTP_SSL(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15, context=context)
-        else:
-            connection = smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15)
-        with connection as smtp:
-            if not settings.SMTP_USE_SSL:
-                smtp.starttls(context=context)
-            if settings.SMTP_USERNAME:
-                smtp.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD or "")
-            smtp.send_message(message)
-    except Exception:
-        # Avoid logging credentials, addresses or reset links.
-        logger.error("Password reset email delivery failed. Check SMTP configuration.")
+    link = f"{settings.FRONTEND_BASE_URL.rstrip('/')}" + f"/#reset={token}"
+    send_email(email, "Reset your PUSTAK password",
+               f"Use this link to reset your password within {RESET_MINUTES} minutes.\n\n{link}\n\nIf you did not request this, you can ignore this email.")

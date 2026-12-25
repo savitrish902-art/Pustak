@@ -8,7 +8,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (credentials: LoginCredentials) => Promise<void>;
-  register: (data: RegisterData) => Promise<void>;
+  register: (data: RegisterData) => Promise<boolean>;
   updateProfile: (data: ProfileUpdate) => Promise<void>;
   logout: () => void;
   error: string | null;
@@ -74,9 +74,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setError(null);
     setIsLoading(true);
     try {
-      await authService.register(data);
+      const created = await authService.register(data);
+      if (created.email_verification_required) return false;
       // Auto login after successful registration
       await login({ email: data.email, password: data.password });
+      return true;
     } catch (err: any) {
       const msg = err.response?.data?.detail || 'Registration failed. Please try again.';
       setError(msg);

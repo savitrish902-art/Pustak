@@ -8,6 +8,7 @@ export const UserProfile: React.FC<{ onPasswordChanged: () => void }> = ({ onPas
   const { user, logout } = useAuth();
   const [editing, setEditing] = React.useState(false);
   const [profileSaved, setProfileSaved] = React.useState(false);
+  const [verificationMessage, setVerificationMessage] = React.useState('');
   const [currentPassword, setCurrentPassword] = React.useState('');
   const [newPassword, setNewPassword] = React.useState('');
   const [confirmation, setConfirmation] = React.useState('');
@@ -85,6 +86,14 @@ export const UserProfile: React.FC<{ onPasswordChanged: () => void }> = ({ onPas
           <span style={styles.detailLabel}>Email:</span>
           <span style={styles.detailValue}>{user.email}</span>
         </div>
+        {user.email_verified_at ? <small style={{ color: '#166534' }}>Email verified</small> : <div>
+          <small>Email not verified</small>{' '}
+          <button onClick={async () => {
+            try { await authService.requestEmailVerification(user.email); setVerificationMessage('If verification is available, a link will be emailed.'); }
+            catch { setVerificationMessage('Email verification is unavailable. Check email configuration.'); }
+          }}>Request verification</button>
+          {verificationMessage && <p role="status">{verificationMessage}</p>}
+        </div>}
 
         {user.address && (
           <div style={styles.detailItem}>

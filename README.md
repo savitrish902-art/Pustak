@@ -68,6 +68,8 @@ Password recovery requires SMTP settings in `backend/.env`. Set `FRONTEND_BASE_U
 
 Library owners can edit listing details from their dashboard. Name and location changes return approved listings to admin review. Location changes are blocked while rentals remain open. Suspended listings stay suspended after owner edits. Admin reviews require the latest listing version and reject stale decisions.
 
+Email verification uses the same SMTP configuration as password recovery. Set `REQUIRE_VERIFIED_EMAIL=True` to require verification at registration and sign-in. Links expire after 24 hours. Before enabling enforcement, configure SMTP and have existing users, including administrators, request and complete verification from Profile or the sign-in screen. Existing unverified sessions will lose access when enforcement is enabled. The default is off for local development.
+
 ### 2. Frontend Setup (React + Vite)
 Open a separate terminal:
 ```powershell

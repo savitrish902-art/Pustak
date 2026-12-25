@@ -34,6 +34,10 @@ def reset_request_keys(email: str, address: str) -> tuple[str, str]:
     return _key("reset-account", email.strip().lower(), address), _key("reset-address", address)
 
 
+def verification_request_keys(email: str, address: str) -> tuple[str, str]:
+    return _key("verify-account", email.strip().lower(), address), _key("verify-address", address)
+
+
 def check_login(db: Session, keys: tuple[str, str]) -> None:
     now = _now()
     locks = db.execute(select(LoginThrottle.locked_until).where(

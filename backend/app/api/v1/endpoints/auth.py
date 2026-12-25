@@ -6,20 +6,23 @@ from sqlalchemy import update
 from app.core.config import settings
 from app.core.dependencies import get_current_active_user, require_role
 from app.core.security import get_password_hash, verify_password, create_access_token, password_fingerprint
-from app.core.login_throttle import login_keys, reset_request_keys, check_login, record_failure, clear_account_failures
+from app.core.login_throttle import (login_keys, reset_request_keys, verification_request_keys,
+                                     check_login, record_failure, clear_account_failures)
 from app.db.session import get_db
 from app.models.user import User, UserRole
 from app.schemas.user import (UserCreate, UserLogin, UserResponse, Token, PasswordChange, ProfileUpdate,
-                              PasswordResetRequest, PasswordResetConfirm)
+                              PasswordResetRequest, PasswordResetConfirm, EmailVerificationConfirm)
 from app.models.password_reset import PasswordReset
+from app.models.email_verification import EmailVerification
 from app.services.password_reset import (email_configured, create_reset, send_reset_email, token_digest, now_utc)
+from app.services.email_verification import create_verification, send_verification_email
 import hmac
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-def register_user(user_in: UserCreate, db: Session = Depends(get_db)):
+def register_user(user_in: UserCreate, request: Request, tasks: BackgroundTasks, db: Session = Depends(get_db)):
     """
     Register a new user (Reader, Library Owner, Delivery Partner).
     Admin accounts cannot be self-registered through this public endpoint.
@@ -31,6 +34,12 @@ def register_user(user_in: UserCreate, db: Session = Depends(get_db)):
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Admin accounts cannot be created via public registration."
         )
+    if settings.REQUIRE_VERIFIED_EMAIL and not email_configured():
+        raise HTTPException(status_code=503, detail="Email verification is not configured.")
+    if settings.REQUIRE_VERIFIED_EMAIL:
+        keys = verification_request_keys(user_in.email, request.client.host if request.client else "unknown")
+        check_login(db, keys)
+        record_failure(db, keys)
 
     # 1. Check if email already registered
     existing_user = db.query(User).filter(User.email == user_in.email).first()
@@ -58,6 +67,9 @@ def register_user(user_in: UserCreate, db: Session = Depends(get_db)):
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
+    if settings.REQUIRE_VERIFIED_EMAIL:
+        token = create_verification(db, new_user)
+        tasks.add_task(send_verification_email, new_user.email, token)
 
     return new_user
 
@@ -77,6 +89,8 @@ def authenticate(db: Session, request: Request, email: str, password: str) -> Us
         )
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account has been disabled.")
+    if settings.REQUIRE_VERIFIED_EMAIL and user.email_verified_at is None:
+        raise HTTPException(status_code=403, detail="Email verification required.")
     # Keep the exact password hash that was verified if a password changes concurrently.
     db.expunge(user)
     clear_account_failures(db, keys)
@@ -145,6 +159,46 @@ def forgot_password(data: PasswordResetRequest, request: Request, tasks: Backgro
         token = create_reset(db, user)
         tasks.add_task(send_reset_email, user.email, token)
     return response
+
+
+@router.post("/request-email-verification")
+def request_email_verification(data: PasswordResetRequest, request: Request, tasks: BackgroundTasks,
+                               db: Session = Depends(get_db)):
+    if not email_configured():
+        raise HTTPException(status_code=503, detail="Email verification is not configured.")
+    response = {"message": "If an unverified active account exists, a verification link will be emailed."}
+    keys = verification_request_keys(data.email, request.client.host if request.client else "unknown")
+    try:
+        check_login(db, keys)
+    except HTTPException as exc:
+        if exc.status_code == 429:
+            return response
+        raise
+    record_failure(db, keys)
+    user = db.query(User).filter(User.email == data.email, User.is_active.is_(True), User.email_verified_at.is_(None)).first()
+    if user:
+        token = create_verification(db, user)
+        tasks.add_task(send_verification_email, user.email, token)
+    return response
+
+
+@router.post("/verify-email")
+def verify_email(data: EmailVerificationConfirm, db: Session = Depends(get_db)):
+    now = now_utc()
+    verification = db.query(EmailVerification).filter(EmailVerification.token_hash == token_digest(data.token),
+        EmailVerification.used_at.is_(None), EmailVerification.expires_at > now).first()
+    invalid = HTTPException(status_code=400, detail="Verification link is invalid or expired. Request a new link.")
+    if not verification:
+        raise invalid
+    consumed = db.execute(update(EmailVerification).where(EmailVerification.id == verification.id,
+        EmailVerification.used_at.is_(None), EmailVerification.expires_at > now).values(used_at=now))
+    verified = db.execute(update(User).where(User.id == verification.user_id, User.is_active.is_(True),
+        User.email_verified_at.is_(None)).values(email_verified_at=now))
+    if consumed.rowcount != 1 or verified.rowcount != 1:
+        db.rollback()
+        raise invalid
+    db.commit()
+    return {"message": "Email verified. You can sign in now."}
 
 
 @router.post("/reset-password")

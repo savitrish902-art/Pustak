@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str | None = None
     SMTP_FROM: str | None = None
     SMTP_USE_SSL: bool = False
+    REQUIRE_VERIFIED_EMAIL: bool = False
 
     # Database: Defaults to SQLite for instant local development.
     # Set to postgresql://postgres:password@localhost:5432/pustak_db in .env when PostgreSQL is installed.

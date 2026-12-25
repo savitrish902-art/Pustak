@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { LoginForm } from './components/auth/LoginForm';
 import { RegisterForm } from './components/auth/RegisterForm';
 import { PasswordRecovery } from './components/auth/PasswordRecovery';
+import { EmailVerification } from './components/auth/EmailVerification';
 import { UserProfile } from './components/auth/UserProfile';
 import { LibraryDashboard } from './components/library/LibraryDashboard';
 import { ReaderDiscoveryView } from './components/reader/ReaderDiscoveryView';
@@ -27,16 +28,17 @@ import {
 
 const AppContent: React.FC = () => {
   const { user, isAuthenticated, isLoading, logout } = useAuth();
-  const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot'>('login');
+  const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot' | 'verify'>('login');
   const [resetToken, setResetToken] = useState<string | null>(() => new URLSearchParams(window.location.hash.slice(1)).get('reset'));
+  const [verifyToken, setVerifyToken] = useState<string | null>(() => new URLSearchParams(window.location.hash.slice(1)).get('verify'));
   const [activeTab, setActiveTab] = useState<'browse' | 'dashboard' | 'my-rentals' | 'deliveries' | 'admin' | 'profile' | 'notifications'>('browse');
   const notifications = useNotifications(user?.id);
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
-    if (resetToken) window.history.replaceState(null, '', window.location.pathname + window.location.search);
-  }, [resetToken]);
+    if (resetToken || verifyToken) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  }, [resetToken, verifyToken]);
 
   useEffect(() => {
     if (user?.role === 'delivery_partner') {
@@ -199,15 +201,18 @@ const AppContent: React.FC = () => {
       </main>
 
       {/* Auth Modal */}
-      {showAuthModal && !isAuthenticated && !resetToken && (
+      {showAuthModal && !isAuthenticated && !resetToken && !verifyToken && (
         <div style={styles.modalOverlay} onClick={() => setShowAuthModal(false)}>
           <div style={styles.authModalCard} onClick={(e) => e.stopPropagation()}>
             {authMode === 'login' ? (
-              <LoginForm onSwitchToRegister={() => setAuthMode('register')} onForgotPassword={() => setAuthMode('forgot')} />
+              <LoginForm onSwitchToRegister={() => setAuthMode('register')} onForgotPassword={() => setAuthMode('forgot')}
+                onVerifyEmail={() => setAuthMode('verify')} />
             ) : authMode === 'register' ? (
               <RegisterForm onSwitchToLogin={() => setAuthMode('login')} />
-            ) : (
+            ) : authMode === 'forgot' ? (
               <PasswordRecovery onBack={() => setAuthMode('login')} onReset={() => {}} />
+            ) : (
+              <EmailVerification onBack={() => setAuthMode('login')} onVerified={() => {}} />
             )}
           </div>
         </div>
@@ -219,6 +224,15 @@ const AppContent: React.FC = () => {
         }} onReset={() => {
           setResetToken(null); logout(); setActiveTab('browse'); setAuthMode('login'); setShowAuthModal(false);
           setNotice('Password reset. Please sign in with your new password.');
+        }} />
+      </div>}
+
+      {verifyToken && <div style={styles.modalOverlay}>
+        <EmailVerification token={verifyToken} onBack={() => {
+          setVerifyToken(null); setAuthMode('login'); setShowAuthModal(!isAuthenticated);
+        }} onVerified={() => {
+          setVerifyToken(null); logout(); setActiveTab('browse'); setShowAuthModal(false);
+          setNotice('Email verified. Please sign in to continue.');
         }} />
       </div>}
 

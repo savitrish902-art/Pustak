@@ -1,7 +1,8 @@
 import re
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator, model_validator
+from app.core.config import settings
 from app.models.user import UserRole
 
 # Standard RFC-compliant email regex
@@ -75,6 +76,10 @@ class PasswordResetConfirm(BaseModel):
         return PasswordChange.validate_new_password(value)
 
 
+class EmailVerificationConfirm(BaseModel):
+    token: str = Field(min_length=32, max_length=128)
+
+
 class ProfileUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
@@ -117,6 +122,12 @@ class UserResponse(UserBase):
     id: str
     is_active: bool
     created_at: datetime
+    email_verified_at: Optional[datetime] = None
+
+    @computed_field
+    @property
+    def email_verification_required(self) -> bool:
+        return settings.REQUIRE_VERIFIED_EMAIL and self.email_verified_at is None
 
     model_config = ConfigDict(from_attributes=True)
 

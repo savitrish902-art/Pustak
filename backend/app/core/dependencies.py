@@ -59,6 +59,8 @@ def get_current_active_user(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Inactive user account"
         )
+    if settings.REQUIRE_VERIFIED_EMAIL and current_user.email_verified_at is None:
+        raise HTTPException(status_code=403, detail="Email verification required.")
     return current_user
 
 

@@ -7,6 +7,7 @@ from app.models.payment import Transaction, TransactionType, TransactionStatus
 from app.models.login_throttle import LoginThrottle
 from app.models.notification import Notification
 from app.models.password_reset import PasswordReset
+from app.models.email_verification import EmailVerification
 
 __all__ = [
     "User",
@@ -24,4 +25,5 @@ __all__ = [
     "LoginThrottle",
     "Notification",
     "PasswordReset",
+    "EmailVerification",
 ]

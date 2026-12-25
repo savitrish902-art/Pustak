@@ -5,9 +5,10 @@ import { LogIn, AlertCircle, Loader2 } from 'lucide-react';
 interface LoginFormProps {
   onSwitchToRegister: () => void;
   onForgotPassword: () => void;
+  onVerifyEmail: () => void;
 }
 
-export const LoginForm: React.FC<LoginFormProps> = ({ onSwitchToRegister, onForgotPassword }) => {
+export const LoginForm: React.FC<LoginFormProps> = ({ onSwitchToRegister, onForgotPassword, onVerifyEmail }) => {
   const { login, error, clearError } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -81,6 +82,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSwitchToRegister, onForg
 
       <div style={styles.footer}>
         <div><button type="button" onClick={onForgotPassword} style={styles.linkBtn}>Forgot password?</button></div>
+        <div><button type="button" onClick={onVerifyEmail} style={styles.linkBtn}>Request verification email</button></div>
         <span style={styles.footerText}>Don't have an account? </span>
         <button type="button" onClick={onSwitchToRegister} style={styles.linkBtn}>
           Register here

@@ -11,6 +11,8 @@ export interface User {
   address?: string | null;
   is_active: boolean;
   created_at: string;
+  email_verified_at?: string | null;
+  email_verification_required?: boolean;
 }
 
 export interface LoginCredentials {
