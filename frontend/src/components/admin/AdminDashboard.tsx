@@ -21,7 +21,7 @@ export const AdminDashboard: React.FC = () => {
   const updateStatus = async (library: Library, status: Library['status']) => {
     setSavingId(library.id); setError(null);
     try {
-      const updated = await libraryService.reviewLibrary(library.id, status);
+      const updated = await libraryService.reviewLibrary(library, status);
       setLibraries((items) => items.map((item) => item.id === updated.id ? updated : item));
     } catch (err: any) { setError(err.response?.data?.detail || 'Could not update library status.'); }
     finally { setSavingId(null); }

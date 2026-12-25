@@ -2,6 +2,7 @@ import api from './api';
 import {
   Library,
   LibraryCreateData,
+  LibraryEditData,
   InventoryItem,
   InventoryUpdate,
   AddBookInventoryData,
@@ -25,6 +26,11 @@ export const libraryService = {
   // Register a new library
   async registerLibrary(data: LibraryCreateData): Promise<Library> {
     const response = await api.post<Library>('/libraries/', data);
+    return response.data;
+  },
+
+  async updateMyLibrary(data: LibraryEditData): Promise<Library> {
+    const response = await api.put<Library>('/libraries/me', data);
     return response.data;
   },
 
@@ -87,8 +93,8 @@ export const libraryService = {
     return response.data;
   },
 
-  async reviewLibrary(id: string, status: Library['status']): Promise<Library> {
-    const response = await api.put<Library>(`/libraries/admin/${id}/status`, { status });
+  async reviewLibrary(library: Library, status: Library['status']): Promise<Library> {
+    const response = await api.put<Library>(`/libraries/admin/${library.id}/status`, { status, review_version: library.review_version });
     return response.data;
   },
 };

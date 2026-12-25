@@ -66,6 +66,8 @@ The Notifications screen shows rental progress to readers and alerts library own
 
 Password recovery requires SMTP settings in `backend/.env`. Set `FRONTEND_BASE_URL` to the public HTTPS website address and configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and, when required, `SMTP_USERNAME` and `SMTP_PASSWORD`. Use `SMTP_USE_SSL=True` for implicit TLS or leave it false for STARTTLS. Reset links expire after 30 minutes and can be used once. Without SMTP configured, recovery returns an unavailable message. Email delivery is attempted in the background and failures are logged without reset links.
 
+Library owners can edit listing details from their dashboard. Name and location changes return approved listings to admin review. Location changes are blocked while rentals remain open. Suspended listings stay suspended after owner edits. Admin reviews require the latest listing version and reject stale decisions.
+
 ### 2. Frontend Setup (React + Vite)
 Open a separate terminal:
 ```powershell

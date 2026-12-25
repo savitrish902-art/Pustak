@@ -110,6 +110,7 @@ def test_rental_order_lifecycle():
     assert rental_data["total_paid"] == 78.0   # 28 + 20 + 30
     assert len(rental_data["delivery_otp"]) == 4
     rental_id = rental_data["id"]
+    assert client.put("/api/v1/libraries/me", json={"address": "Another Street 123"}, headers=headers_owner).status_code == 409
 
     # 5. Verify inventory available copies was decremented from 2 to 1
     my_inv = client.get("/api/v1/inventory/my-library", headers=headers_owner).json()

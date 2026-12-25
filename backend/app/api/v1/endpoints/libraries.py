@@ -6,15 +6,23 @@ from app.core.dependencies import get_current_active_user, require_role
 from app.db.session import get_db
 from app.models.user import User, UserRole
 from app.models.library import Library, LibraryStatus
+from app.models.rental import Rental, RentalStatus
 from app.schemas.library import LibraryCreate, LibraryUpdate, LibraryResponse
 from app.services.distance_service import calculate_haversine_distance
 from pydantic import BaseModel
+from sqlalchemy import select, update
 
 router = APIRouter(prefix="/libraries", tags=["Libraries"])
 
 
 class LibraryReview(BaseModel):
     status: LibraryStatus
+    review_version: str
+
+
+def snapshot_conditions(library: Library):
+    return [getattr(Library, field).is_not_distinct_from(getattr(library, field))
+            for field in ("name", "address", "phone", "latitude", "longitude", "status")]
 
 
 @router.post("/", response_model=LibraryResponse, status_code=status.HTTP_201_CREATED)
@@ -66,10 +74,16 @@ def admin_update_library_status(
     current_user: User = Depends(require_role([UserRole.ADMIN])),
     db: Session = Depends(get_db),
 ):
-    library = db.query(Library).filter(Library.id == library_id).first()
+    library = db.query(Library).filter(Library.id == library_id).with_for_update().first()
     if not library:
         raise HTTPException(status_code=404, detail="Library not found.")
-    library.status = review.status
+    if LibraryResponse.model_validate(library).review_version != review.review_version:
+        raise HTTPException(status_code=409, detail="Library details changed. Refresh before reviewing.")
+    changed = db.execute(update(Library).where(Library.id == library.id, *snapshot_conditions(library))
+                         .values(status=review.status).execution_options(synchronize_session=False))
+    if changed.rowcount != 1:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Library details changed. Refresh before reviewing.")
     db.commit()
     db.refresh(library)
     return library
@@ -101,7 +115,7 @@ def update_my_library(
     """
     Update the library profile owned by the currently logged-in library owner.
     """
-    library = db.query(Library).filter(Library.owner_id == current_user.id).first()
+    library = db.query(Library).filter(Library.owner_id == current_user.id).with_for_update().first()
     if not library:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -109,8 +123,29 @@ def update_my_library(
         )
 
     update_data = library_in.model_dump(exclude_unset=True)
-    for field, value in update_data.items():
-        setattr(library, field, value)
+    material_change = any(field in update_data and update_data[field] != getattr(library, field)
+                          for field in ("name", "address", "latitude", "longitude"))
+    location_change = any(field in update_data and update_data[field] != getattr(library, field)
+                          for field in ("address", "latitude", "longitude"))
+    if location_change and db.query(Rental.id).filter(
+        Rental.library_id == library.id,
+        Rental.status.notin_([RentalStatus.COMPLETED, RentalStatus.CANCELLED]),
+    ).first():
+        raise HTTPException(status_code=409, detail="Location cannot change while rentals are open.")
+    if material_change and library.status == LibraryStatus.APPROVED:
+        update_data["status"] = LibraryStatus.PENDING
+    if update_data:
+        conditions = [Library.id == library.id, *snapshot_conditions(library)]
+        if location_change:
+            conditions.append(~select(Rental.id).where(
+                Rental.library_id == library.id,
+                Rental.status.notin_([RentalStatus.COMPLETED, RentalStatus.CANCELLED]),
+            ).exists())
+        changed = db.execute(update(Library).where(*conditions)
+                             .values(**update_data).execution_options(synchronize_session=False))
+        if changed.rowcount != 1:
+            db.rollback()
+            raise HTTPException(status_code=409, detail="Library details changed. Refresh and try again.")
 
     db.commit()
     db.refresh(library)

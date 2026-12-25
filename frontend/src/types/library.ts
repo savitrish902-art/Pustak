@@ -10,6 +10,7 @@ export interface Library {
   latitude: number;
   longitude: number;
   status: LibraryStatus;
+  review_version: string;
   created_at: string;
   distance_km?: number | null;
 }
@@ -21,6 +22,8 @@ export interface LibraryCreateData {
   latitude: number;
   longitude: number;
 }
+
+export type LibraryEditData = Pick<Library, 'name' | 'address' | 'phone' | 'latitude' | 'longitude'>;
 
 export interface Book {
   id: string;

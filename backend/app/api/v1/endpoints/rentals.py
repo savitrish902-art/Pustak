@@ -62,13 +62,15 @@ def place_rental_order(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Book inventory not found.",
         )
-    if inventory.library.status != LibraryStatus.APPROVED:
+    library = db.query(Library).filter(Library.id == inventory.library_id).with_for_update().first()
+    if not library or library.status != LibraryStatus.APPROVED:
         raise HTTPException(status_code=400, detail="This library is not approved for rentals.")
 
     # Reserve stock atomically so concurrent checkouts cannot oversell.
     stock_update = db.execute(
         update(LibraryInventory)
-        .where(LibraryInventory.id == inventory.id, LibraryInventory.available_copies > 0)
+        .where(LibraryInventory.id == inventory.id, LibraryInventory.available_copies > 0,
+               LibraryInventory.library_id.in_(db.query(Library.id).filter(Library.status == LibraryStatus.APPROVED)))
         .values(available_copies=LibraryInventory.available_copies - 1)
     )
     if stock_update.rowcount != 1:

@@ -109,7 +109,7 @@ def test_library_crud_and_nearby_search():
     admin_token = client.post("/api/v1/auth/login", json={"email": "review_admin@pustak.local", "password": "AdminPassword123!"}).json()["access_token"]
     admin_headers = {"Authorization": f"Bearer {admin_token}"}
     assert client.get("/api/v1/libraries/admin/all", headers=reader_headers).status_code == 403
-    review = client.put(f"/api/v1/libraries/admin/{library_id}/status", json={"status": "approved"}, headers=admin_headers)
+    review = client.put(f"/api/v1/libraries/admin/{library_id}/status", json={"status": "approved", "review_version": lib_data["review_version"]}, headers=admin_headers)
     assert review.status_code == 200 and review.json()["status"] == "approved"
 
     # 5. Fetch my library profile
@@ -149,3 +149,20 @@ def test_library_crud_and_nearby_search():
     assert far_resp.status_code == 200
     far_list = far_resp.json()
     assert not any(item["id"] == library_id for item in far_list)
+
+    assert client.put("/api/v1/libraries/me", json={"latitude": 10}, headers=owner_headers).status_code == 422
+    assert client.put("/api/v1/libraries/me", json={"status": "approved"}, headers=owner_headers).status_code == 422
+    changed = client.put("/api/v1/libraries/me", json={"name": "Central Reading Library"}, headers=owner_headers)
+    assert changed.status_code == 200 and changed.json()["status"] == "pending"
+    assert client.get(f"/api/v1/libraries/{library_id}").status_code == 404
+    stale = client.put(f"/api/v1/libraries/admin/{library_id}/status", json={
+        "status": "approved", "review_version": review.json()["review_version"]}, headers=admin_headers)
+    assert stale.status_code == 409
+    approved = client.put(f"/api/v1/libraries/admin/{library_id}/status", json={
+        "status": "approved", "review_version": changed.json()["review_version"]}, headers=admin_headers)
+    assert approved.status_code == 200
+    suspended = client.put(f"/api/v1/libraries/admin/{library_id}/status", json={
+        "status": "suspended", "review_version": approved.json()["review_version"]}, headers=admin_headers)
+    assert suspended.status_code == 200
+    edited = client.put("/api/v1/libraries/me", json={"name": "Another Library Name"}, headers=owner_headers)
+    assert edited.status_code == 200 and edited.json()["status"] == "suspended"

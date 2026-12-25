@@ -11,6 +11,7 @@ import { RentalOrder } from '../../types/rental';
 import { RegisterLibraryModal } from './RegisterLibraryModal';
 import { AddBookModal } from './AddBookModal';
 import { InventoryEditor } from './InventoryEditor';
+import { LibraryEditor } from './LibraryEditor';
 import {
   Building2,
   BookOpen,
@@ -37,6 +38,7 @@ export const LibraryDashboard: React.FC = () => {
   const [damageFees, setDamageFees] = useState<Record<string, string>>({});
   const [inspectionId, setInspectionId] = useState<string | null>(null);
   const [editingInventory, setEditingInventory] = useState<InventoryItem | null>(null);
+  const [editingLibrary, setEditingLibrary] = useState(false);
 
   const fetchLibraryData = async () => {
     setIsLoading(true);
@@ -148,10 +150,16 @@ export const LibraryDashboard: React.FC = () => {
           </div>
         </div>
 
-        <button onClick={() => setIsAddBookOpen(true)} style={styles.addBookBtn}>
-          <Plus size={18} /> Stock New Book
-        </button>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button onClick={() => setEditingLibrary(true)} style={styles.addBookBtn}>Edit library</button>
+          <button onClick={() => setIsAddBookOpen(true)} style={styles.addBookBtn}>
+            <Plus size={18} /> Stock New Book
+          </button>
+        </div>
       </div>
+
+      {editingLibrary && <LibraryEditor library={library} onCancel={() => setEditingLibrary(false)}
+        onSaved={updated => { setLibrary(updated); setEditingLibrary(false); }} />}
 
       {/* Metrics Row */}
       <div style={styles.metricsGrid}>
