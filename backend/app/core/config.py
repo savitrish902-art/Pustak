@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     RAZORPAY_TEST_WEBHOOK_SECRET: str | None = None
 
     # Database: Defaults to SQLite for instant local development.
-    # Set to postgresql://postgres:password@localhost:5432/pustak_db in .env when PostgreSQL is installed.
+    # Set to postgresql+psycopg2://postgres:password@localhost:5432/pustak_db when PostgreSQL is installed.
     DATABASE_URL: str = "sqlite:///./pustak.db"
 
     # CORS: Allowed origins for frontend communication

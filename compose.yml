@@ -20,7 +20,7 @@ services:
       DEBUG: "false"
       ENABLE_API_DOCS: "false"
       SECRET_KEY: ${PUSTAK_SECRET_KEY:?Set PUSTAK_SECRET_KEY}
-      DATABASE_URL: postgresql://pustak:${PUSTAK_DB_PASSWORD:?Set PUSTAK_DB_PASSWORD}@db:5432/pustak
+      DATABASE_URL: postgresql+psycopg2://pustak:${PUSTAK_DB_PASSWORD:?Set PUSTAK_DB_PASSWORD}@db:5432/pustak
       BACKEND_CORS_ORIGINS: '[]'
       FRONTEND_BASE_URL: ${PUSTAK_FRONTEND_URL:-http://127.0.0.1:8080}
       SMTP_HOST: ${SMTP_HOST:-}
