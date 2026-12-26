@@ -83,6 +83,8 @@ Frontend runs at: `http://localhost:5173`
 
 From `backend`, run `python -m pytest -q`. The test setup always uses a temporary SQLite database, even if `DATABASE_URL` points to your local database. From `frontend`, run `npm ci` and `npm run build`. GitHub Actions runs both checks on pushes to `main` and pull requests.
 
+For browser checks, activate the backend Python environment and install the frontend dependencies with `npm ci`. From `frontend`, run `npx playwright install chromium` and `npm run test:e2e`. The test starts a separate API on port 8765 and a production preview on port 5174 using a temporary database. Ports must be free. To use an installed Edge browser on Windows, set `$env:PLAYWRIGHT_BROWSER_CHANNEL='msedge'` before running the test. CI runs the same journey with Chromium.
+
 ## Container deployment
 
 The container setup runs the website, API and PostgreSQL together. Docker with Compose is required. From the project root, copy `compose.env.example` to `compose.env`. Generate separate random hexadecimal values for `PUSTAK_DB_PASSWORD` and `PUSTAK_SECRET_KEY` using `python -c "import secrets; print(secrets.token_hex(32))"` twice. The database password must be URL-safe because it is included in the connection URL. Keep `compose.env` private.

@@ -33,7 +33,6 @@ export const DeliveryPartnerDashboard: React.FC = () => {
 
   const fetchData = async () => {
     setIsLoading(true);
-    setSuccessNotice(null);
     try {
       const [tasks, runs, returns, returnRuns] = await Promise.all([
         deliveryService.getAvailableTasks(),
@@ -145,7 +144,7 @@ export const DeliveryPartnerDashboard: React.FC = () => {
             </p>
           </div>
         </div>
-        <button onClick={fetchData} style={styles.refreshBtn}>
+        <button onClick={() => { setSuccessNotice(null); void fetchData(); }} style={styles.refreshBtn}>
           <RefreshCw size={15} /> Refresh Tasks
         </button>
       </div>

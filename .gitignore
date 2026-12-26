@@ -49,6 +49,8 @@ compose.env
 Thumbs.db
 
 # Testing cache
+frontend/playwright-report/
+frontend/test-results/
 .pytest_cache/
 .coverage
 htmlcov/

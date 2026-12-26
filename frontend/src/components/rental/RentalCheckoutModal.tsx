@@ -64,7 +64,6 @@ export const RentalCheckoutModal: React.FC<RentalCheckoutModalProps> = ({
       };
       const order = paymentMode === 'razorpay_test' ? await checkoutRazorpayTest(payload) : await rentalService.placeRental(payload);
       setCompletedOrder(order);
-      onOrderSuccess(order);
     } catch (err: any) {
       setError(err.response?.data?.detail || err.message || 'Failed to complete rental checkout.');
     } finally {
@@ -117,7 +116,7 @@ export const RentalCheckoutModal: React.FC<RentalCheckoutModalProps> = ({
               </div>
             </div>
 
-            <button onClick={onClose} style={styles.doneBtn}>
+            <button onClick={() => { onOrderSuccess(completedOrder); onClose(); }} style={styles.doneBtn}>
               View My Rentals
             </button>
           </div>
