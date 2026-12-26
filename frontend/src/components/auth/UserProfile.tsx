@@ -39,7 +39,7 @@ export const UserProfile: React.FC<{ onPasswordChanged: () => void }> = ({ onPas
   const getRoleBadge = (role: string) => {
     switch (role) {
       case 'reader':
-        return { label: 'Reader', bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe' };
+        return { label: 'Reader', bg: '#e5eddf', color: '#244c36', border: '#c7d9bf' };
       case 'library_owner':
         return { label: 'Library Owner', bg: '#fef3c7', color: '#b45309', border: '#fde68a' };
       case 'delivery_partner':
@@ -57,7 +57,7 @@ export const UserProfile: React.FC<{ onPasswordChanged: () => void }> = ({ onPas
     <div style={styles.card}>
       <div style={styles.header}>
         <div style={styles.avatar}>
-          <User size={36} color="#1d4ed8" />
+          <User size={36} color="#244c36" />
         </div>
         <h2 style={styles.name}>{user.full_name}</h2>
         <div
@@ -140,7 +140,7 @@ export const UserProfile: React.FC<{ onPasswordChanged: () => void }> = ({ onPas
 const styles: { [key: string]: React.CSSProperties } = {
   passwordForm: { display: 'grid', gap: '10px', marginBottom: '20px', fontSize: '0.9rem' },
   passwordInput: { display: 'block', width: '100%', boxSizing: 'border-box', padding: '9px', marginTop: '4px', border: '1px solid #d1d5db', borderRadius: '6px' },
-  passwordButton: { padding: '10px', backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' },
+  passwordButton: { padding: '10px', backgroundColor: '#28543d', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' },
   card: {
     backgroundColor: '#ffffff',
     borderRadius: '12px',
@@ -158,13 +158,13 @@ const styles: { [key: string]: React.CSSProperties } = {
   avatar: {
     width: '64px',
     height: '64px',
-    backgroundColor: '#eff6ff',
+    backgroundColor: '#e5eddf',
     borderRadius: '50%',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     margin: '0 auto 12px auto',
-    border: '2px solid #bfdbfe',
+    border: '2px solid #c7d9bf',
   },
   name: {
     fontSize: '1.4rem',

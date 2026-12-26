@@ -55,7 +55,7 @@ export const MyRentalsView: React.FC = () => {
       case 'requested':
         return { label: 'Order Requested (Pending Library Packing)', bg: '#fef3c7', color: '#92400e' };
       case 'confirmed':
-        return { label: 'Packed & Awaiting Driver', bg: '#dbeafe', color: '#1e40af' };
+        return { label: 'Packed & Awaiting Driver', bg: '#d7e4d0', color: '#31563e' };
       case 'out_for_delivery':
         return { label: 'Out for Doorstep Delivery', bg: '#fef08a', color: '#854d0e' };
       case 'active':
@@ -74,7 +74,7 @@ export const MyRentalsView: React.FC = () => {
   if (isLoading) {
     return (
       <div style={styles.loadingWrap}>
-        <Loader2 size={32} className="animate-spin" color="#2563eb" />
+        <Loader2 size={32} className="animate-spin" color="#28543d" />
         <p style={{ marginTop: '12px', color: '#6b7280' }}>Loading your rental orders...</p>
       </div>
     );

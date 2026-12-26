@@ -40,7 +40,7 @@ export const LibraryEditor: React.FC<Props> = ({ library, onCancel, onSaved }) =
 
   const input: React.CSSProperties = { display: 'block', width: '100%', boxSizing: 'border-box', padding: 9,
     marginTop: 4, border: '1px solid #cbd5e1', borderRadius: 6 };
-  return <form onSubmit={save} style={{ display: 'grid', gap: 12, padding: 20, borderRadius: 10, background: '#fff', border: '1px solid #dbeafe' }}>
+  return <form onSubmit={save} style={{ display: 'grid', gap: 12, padding: 20, borderRadius: 10, background: '#fff', border: '1px solid #d7e4d0' }}>
     <h3 style={{ margin: 0 }}>Edit library details</h3>
     <p style={{ margin: 0, color: '#475569' }}>Name and location changes require admin review. Location changes are unavailable while rentals are open.</p>
     <label>Library name<input style={input} required minLength={2} maxLength={150} value={name} onChange={e => setName(e.target.value)} /></label>

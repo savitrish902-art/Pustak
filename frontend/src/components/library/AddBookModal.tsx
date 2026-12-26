@@ -57,7 +57,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
       <div style={styles.modal}>
         <div style={styles.modalHeader}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <PlusCircle size={22} color="#2563eb" />
+            <PlusCircle size={22} color="#28543d" />
             <h3 style={styles.modalTitle}>Stock a Book in Library</h3>
           </div>
           <button onClick={onClose} style={styles.closeBtn}>
@@ -353,7 +353,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   },
   submitBtn: {
     padding: '8px 18px',
-    backgroundColor: '#2563eb',
+    backgroundColor: '#28543d',
     color: '#ffffff',
     border: 'none',
     borderRadius: '6px',

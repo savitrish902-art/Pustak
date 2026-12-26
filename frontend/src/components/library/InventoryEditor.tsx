@@ -34,7 +34,7 @@ export const InventoryEditor: React.FC<Props> = ({ item, onCancel, onSaved }) =>
     }
   };
 
-  return <form onSubmit={save} style={{ background: '#fff', padding: '20px', border: '1px solid #dbeafe',
+  return <form onSubmit={save} style={{ background: '#fff', padding: '20px', border: '1px solid #d7e4d0',
     borderRadius: '10px', display: 'grid', gap: '12px', marginBottom: '16px' }}>
     <h3 style={{ margin: 0 }}>Edit stock for {item.book.title}</h3>
     <label>Total copies <input type="number" min="1" step="1" required value={total} onChange={e => setTotal(e.target.value)} /></label>

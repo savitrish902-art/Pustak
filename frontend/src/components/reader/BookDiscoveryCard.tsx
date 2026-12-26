@@ -1,6 +1,6 @@
 import React from 'react';
 import { BookDiscoveryItem } from '../../services/bookService';
-import { BookOpen, MapPin, ArrowRight } from 'lucide-react';
+import { MapPin, ArrowRight } from 'lucide-react';
 
 interface BookDiscoveryCardProps {
   item: BookDiscoveryItem;
@@ -10,19 +10,23 @@ interface BookDiscoveryCardProps {
 export const BookDiscoveryCard: React.FC<BookDiscoveryCardProps> = ({ item, onSelect }) => {
   const { book, closest_distance_km, min_rental_price_per_day, min_security_deposit, total_available_copies_nearby, nearby_libraries } = item;
   const closestLib = nearby_libraries[0];
+  const covers = ['forest', 'clay', 'indigo', 'ochre'];
+  const cover = covers[Array.from(book.title).reduce((sum, char) => sum + char.charCodeAt(0), 0) % covers.length];
 
   return (
-    <div style={styles.card}>
-      <div style={styles.coverWrapper}>
+    <article className={`book-card cover-${cover}`}>
+      <div className="book-cover-stage">
         {book.cover_image_url ? (
           <img src={book.cover_image_url} alt={book.title} style={styles.coverImg} />
         ) : (
-          <div style={styles.coverPlaceholder}>
-            <BookOpen size={40} color="#93c5fd" />
-            <span style={styles.coverGenre}>{book.genre || 'Book'}</span>
+          <div className="illustrated-cover" aria-hidden="true">
+            <span className="cover-rule" />
+            <span className="cover-lettering">{book.title}</span>
+            <span className="cover-ornament">✳</span>
+            <span className="cover-author">{book.author}</span>
           </div>
         )}
-        <div style={styles.distanceBadge}>
+        <div className="distance-badge">
           <MapPin size={13} style={{ marginRight: '3px' }} />
           {closest_distance_km.toFixed(1)} km away
         </div>
@@ -57,7 +61,7 @@ export const BookDiscoveryCard: React.FC<BookDiscoveryCardProps> = ({ item, onSe
           Rent This Book <ArrowRight size={15} />
         </button>
       </div>
-    </div>
+    </article>
   );
 };
 
@@ -74,7 +78,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   },
   coverWrapper: {
     height: '160px',
-    backgroundColor: '#1e3a8a',
+    backgroundColor: '#254631',
     position: 'relative',
     display: 'flex',
     alignItems: 'center',
@@ -82,9 +86,11 @@ const styles: { [key: string]: React.CSSProperties } = {
     overflow: 'hidden',
   },
   coverImg: {
-    width: '100%',
-    height: '100%',
-    objectFit: 'cover',
+    maxWidth: '85%',
+    height: '165px',
+    objectFit: 'contain',
+    borderRadius: '4px',
+    boxShadow: '4px 6px 12px #263a3433',
   },
   coverPlaceholder: {
     display: 'flex',
@@ -93,7 +99,7 @@ const styles: { [key: string]: React.CSSProperties } = {
     gap: '6px',
   },
   coverGenre: {
-    color: '#bfdbfe',
+    color: '#c7d9bf',
     fontSize: '0.75rem',
     fontWeight: 600,
     textTransform: 'uppercase',
@@ -114,7 +120,7 @@ const styles: { [key: string]: React.CSSProperties } = {
     backdropFilter: 'blur(4px)',
   },
   content: {
-    padding: '16px',
+    padding: '18px',
     display: 'flex',
     flexDirection: 'column',
     flex: 1,
@@ -122,15 +128,16 @@ const styles: { [key: string]: React.CSSProperties } = {
   genreTag: {
     fontSize: '0.7rem',
     fontWeight: 700,
-    color: '#2563eb',
+    color: '#42694c',
     textTransform: 'uppercase',
     letterSpacing: '0.04em',
     marginBottom: '4px',
   },
   title: {
-    fontSize: '1.05rem',
+    fontSize: '1.3rem',
+    fontFamily: 'Georgia, serif',
     fontWeight: 700,
-    color: '#111827',
+    color: '#24382e',
     marginBottom: '2px',
     lineHeight: 1.3,
     display: '-webkit-box',
@@ -195,9 +202,9 @@ const styles: { [key: string]: React.CSSProperties } = {
     justifyContent: 'center',
     gap: '6px',
     padding: '10px',
-    backgroundColor: '#2563eb',
+    backgroundColor: '#28543d',
     color: '#ffffff',
-    borderRadius: '6px',
+    borderRadius: '10px',
     border: 'none',
     fontWeight: 600,
     fontSize: '0.9rem',

@@ -31,7 +31,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSwitchToRegister, onForg
     <div style={styles.card}>
       <div style={styles.header}>
         <div style={styles.iconCircle}>
-          <LogIn size={24} color="#2563eb" />
+          <LogIn size={24} color="#28543d" />
         </div>
         <h2 style={styles.title}>Sign In to PUSTAK</h2>
         <p style={styles.subtitle}>Enter your credentials to access your account</p>
@@ -110,7 +110,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   iconCircle: {
     width: '48px',
     height: '48px',
-    backgroundColor: '#eff6ff',
+    backgroundColor: '#e5eddf',
     borderRadius: '50%',
     display: 'flex',
     alignItems: 'center',
@@ -167,7 +167,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   submitBtn: {
     marginTop: '8px',
     padding: '12px',
-    backgroundColor: '#2563eb',
+    backgroundColor: '#28543d',
     color: '#ffffff',
     border: 'none',
     borderRadius: '6px',
@@ -193,7 +193,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   linkBtn: {
     background: 'none',
     border: 'none',
-    color: '#2563eb',
+    color: '#28543d',
     fontWeight: 600,
     cursor: 'pointer',
     padding: 0,

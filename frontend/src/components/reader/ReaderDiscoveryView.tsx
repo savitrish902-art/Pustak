@@ -4,7 +4,7 @@ import { BookDiscoveryCard } from './BookDiscoveryCard';
 import { RentalCheckoutModal } from '../rental/RentalCheckoutModal';
 import { RentalOrder } from '../../types/rental';
 import { useAuth } from '../../context/AuthContext';
-import { Search, MapPin, SlidersHorizontal, Loader2, Sparkles, X } from 'lucide-react';
+import { Search, MapPin, SlidersHorizontal, Loader2, BookOpen, X } from 'lucide-react';
 
 interface ReaderDiscoveryViewProps {
   onRentSuccess?: (order: RentalOrder) => void;
@@ -83,13 +83,13 @@ export const ReaderDiscoveryView: React.FC<ReaderDiscoveryViewProps> = ({
   return (
     <div style={styles.container}>
       {/* Search & Location Filter Bar */}
-      <div style={styles.filterCard}>
+      <div className="discovery-filters">
         <form onSubmit={handleSearchSubmit} style={styles.searchRow}>
           <div style={styles.searchInputWrap}>
             <Search size={18} color="#9ca3af" />
             <input
-              type="text"
-              placeholder="Search by book title, author, or genre (e.g. Habits, Fiction)..."
+              type="search"
+              placeholder="Search titles, authors or genres"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={styles.searchInput}
@@ -112,7 +112,7 @@ export const ReaderDiscoveryView: React.FC<ReaderDiscoveryViewProps> = ({
                 onClick={() => setRadiusKm(r)}
                 style={{
                   ...styles.radiusPill,
-                  backgroundColor: radiusKm === r ? '#2563eb' : '#f3f4f6',
+                  backgroundColor: radiusKm === r ? '#28543d' : '#f4f5ef',
                   color: radiusKm === r ? '#ffffff' : '#4b5563',
                   fontWeight: radiusKm === r ? 700 : 500,
                 }}
@@ -131,7 +131,7 @@ export const ReaderDiscoveryView: React.FC<ReaderDiscoveryViewProps> = ({
 
       {/* Results Header */}
       <div style={styles.resultsHeader}>
-        <h2 style={styles.resultsTitle}>
+        <h2 className="results-title">
           Available in Nearby Libraries ({books.length} {books.length === 1 ? 'book' : 'books'})
         </h2>
         <span style={styles.radiusNotice}>Within {radiusKm} km of your location</span>
@@ -140,22 +140,20 @@ export const ReaderDiscoveryView: React.FC<ReaderDiscoveryViewProps> = ({
       {/* Grid or Empty State */}
       {isLoading ? (
         <div style={styles.loadingWrap}>
-          <Loader2 size={32} className="animate-spin" color="#2563eb" />
+          <Loader2 size={32} className="animate-spin" color="#28543d" />
           <p style={{ marginTop: '12px', color: '#6b7280' }}>Finding books in nearby libraries...</p>
         </div>
       ) : books.length === 0 ? (
-        <div style={styles.emptyWrap}>
-          <Sparkles size={40} color="#9ca3af" />
-          <h3 style={styles.emptyTitle}>No books found within {radiusKm} km</h3>
-          <p style={styles.emptyText}>
-            Try selecting a larger search radius (e.g., 25 km or 50 km) or clear your search keyword!
-          </p>
-          <button onClick={() => setRadiusKm(25)} style={styles.expandRadiusBtn}>
-            Expand Radius to 25 km
+        <div className="empty-library">
+          <span className="empty-library-icon"><BookOpen size={27} /></span>
+          <h3>No books found within {radiusKm} km</h3>
+          <p>Try a wider radius or clear your search to discover more books.</p>
+          <button onClick={() => setRadiusKm(radiusKm === 50 ? 10 : 50)}>
+            {radiusKm === 50 ? 'Reset radius to 10 km' : 'Expand Radius to 50 km'}
           </button>
         </div>
       ) : (
-        <div style={styles.grid}>
+        <div className="book-grid">
           {books.map((item) => (
             <BookDiscoveryCard
               key={item.book.id}
@@ -270,7 +268,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   },
   searchBtn: {
     padding: '10px 20px',
-    backgroundColor: '#2563eb',
+    backgroundColor: '#28543d',
     color: '#ffffff',
     border: 'none',
     borderRadius: '8px',
@@ -368,7 +366,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   },
   expandRadiusBtn: {
     padding: '8px 16px',
-    backgroundColor: '#2563eb',
+    backgroundColor: '#28543d',
     color: '#ffffff',
     borderRadius: '6px',
     border: 'none',
@@ -481,7 +479,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   chooseLibBtn: {
     marginTop: '6px',
     padding: '6px 12px',
-    backgroundColor: '#2563eb',
+    backgroundColor: '#28543d',
     color: '#ffffff',
     border: 'none',
     borderRadius: '6px',

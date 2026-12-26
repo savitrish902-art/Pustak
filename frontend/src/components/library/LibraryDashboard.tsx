@@ -104,7 +104,7 @@ export const LibraryDashboard: React.FC = () => {
   if (isLoading) {
     return (
       <div style={styles.loadingContainer}>
-        <Loader2 size={32} className="animate-spin" color="#2563eb" />
+        <Loader2 size={32} className="animate-spin" color="#28543d" />
         <p style={{ marginTop: '12px', color: '#6b7280' }}>Loading your library dashboard...</p>
       </div>
     );
@@ -125,7 +125,7 @@ export const LibraryDashboard: React.FC = () => {
       <div style={styles.banner}>
         <div style={styles.bannerLeft}>
           <div style={styles.libraryIconCircle}>
-            <Building2 size={32} color="#1e40af" />
+            <Building2 size={32} color="#31563e" />
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -165,7 +165,7 @@ export const LibraryDashboard: React.FC = () => {
       <div style={styles.metricsGrid}>
         <div style={styles.metricCard}>
           <div style={styles.metricIconWrap}>
-            <BookOpen size={22} color="#2563eb" />
+            <BookOpen size={22} color="#28543d" />
           </div>
           <div>
             <div style={styles.metricVal}>{totalTitles}</div>
@@ -219,8 +219,8 @@ export const LibraryDashboard: React.FC = () => {
           onClick={() => setActiveTab('inventory')}
           style={{
             ...styles.tabBtn,
-            borderBottomColor: activeTab === 'inventory' ? '#2563eb' : 'transparent',
-            color: activeTab === 'inventory' ? '#1d4ed8' : '#6b7280',
+            borderBottomColor: activeTab === 'inventory' ? '#28543d' : 'transparent',
+            color: activeTab === 'inventory' ? '#244c36' : '#6b7280',
           }}
         >
           <BookOpen size={16} /> Shelves & Inventory ({inventory.length})
@@ -230,8 +230,8 @@ export const LibraryDashboard: React.FC = () => {
           onClick={() => setActiveTab('orders')}
           style={{
             ...styles.tabBtn,
-            borderBottomColor: activeTab === 'orders' ? '#2563eb' : 'transparent',
-            color: activeTab === 'orders' ? '#1d4ed8' : '#6b7280',
+            borderBottomColor: activeTab === 'orders' ? '#28543d' : 'transparent',
+            color: activeTab === 'orders' ? '#244c36' : '#6b7280',
           }}
         >
           <Inbox size={16} /> Rental Orders ({orders.length})
@@ -293,13 +293,13 @@ export const LibraryDashboard: React.FC = () => {
                               item.condition === 'new'
                                 ? '#ecfdf5'
                                 : item.condition === 'good'
-                                ? '#eff6ff'
+                                ? '#e5eddf'
                                 : '#fef3c7',
                             color:
                               item.condition === 'new'
                                 ? '#065f46'
                                 : item.condition === 'good'
-                                ? '#1e40af'
+                                ? '#31563e'
                                 : '#92400e',
                           }}
                         >
@@ -438,7 +438,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   libraryIconCircle: {
     width: '56px',
     height: '56px',
-    backgroundColor: '#eff6ff',
+    backgroundColor: '#e5eddf',
     borderRadius: '12px',
     display: 'flex',
     alignItems: 'center',
@@ -479,7 +479,7 @@ const styles: { [key: string]: React.CSSProperties } = {
     display: 'inline-flex',
     alignItems: 'center',
     gap: '6px',
-    backgroundColor: '#2563eb',
+    backgroundColor: '#28543d',
     color: '#ffffff',
     padding: '10px 18px',
     borderRadius: '8px',
@@ -506,7 +506,7 @@ const styles: { [key: string]: React.CSSProperties } = {
     width: '44px',
     height: '44px',
     borderRadius: '10px',
-    backgroundColor: '#eff6ff',
+    backgroundColor: '#e5eddf',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -575,7 +575,7 @@ const styles: { [key: string]: React.CSSProperties } = {
     alignItems: 'center',
     gap: '6px',
     padding: '9px 16px',
-    backgroundColor: '#2563eb',
+    backgroundColor: '#28543d',
     color: '#ffffff',
     borderRadius: '6px',
     fontWeight: 600,

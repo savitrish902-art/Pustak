@@ -7,6 +7,7 @@ import { EmailVerification } from './components/auth/EmailVerification';
 import { UserProfile } from './components/auth/UserProfile';
 import { LibraryDashboard } from './components/library/LibraryDashboard';
 import { ReaderDiscoveryView } from './components/reader/ReaderDiscoveryView';
+import { LibraryHero } from './components/reader/LibraryHero';
 import { MyRentalsView } from './components/reader/MyRentalsView';
 import { DeliveryPartnerDashboard } from './components/delivery/DeliveryPartnerDashboard';
 import { AdminDashboard } from './components/admin/AdminDashboard';
@@ -14,7 +15,6 @@ import { NotificationsView } from './components/NotificationsView';
 import { useNotifications } from './hooks/useNotifications';
 import {
   BookOpen,
-  CheckCircle2,
   User,
   Building2,
   Compass,
@@ -57,42 +57,39 @@ const AppContent: React.FC = () => {
   return (
     <div style={styles.container}>
       {/* Top Navigation Bar */}
-      <nav style={styles.nav}>
-        <div style={styles.logoGroup} onClick={() => setActiveTab('browse')} role="button" tabIndex={0}>
-          <div style={styles.logoIcon}>
+      <nav className="site-nav" aria-label="Main navigation">
+        <button className="brand" onClick={() => setActiveTab('browse')}>
+          <span className="brand-mark">
             <BookOpen size={24} color="#ffffff" />
-          </div>
-          <div>
-            <h1 style={styles.brandTitle}>PUSTAK</h1>
-            <span style={styles.brandSubtitle}>Neighborhood Book Rentals & Delivery</span>
-          </div>
-        </div>
-
-        <div style={styles.navRight}>
-          <span style={styles.phaseBadge}>
-            <CheckCircle2 size={14} color="#10b981" /> Phase 5: Deliveries & OTP Handover
           </span>
+          <span className="brand-text">
+            <span className="brand-title">PUSTAK</span>
+            <span className="brand-subtitle">Neighborhood book rentals</span>
+          </span>
+        </button>
+
+        <div className="nav-actions">
 
           <button
             onClick={() => setActiveTab('browse')}
             style={{
               ...styles.tabBtn,
-              backgroundColor: activeTab === 'browse' ? '#eff6ff' : 'transparent',
-              color: activeTab === 'browse' ? '#1d4ed8' : '#4b5563',
+              backgroundColor: activeTab === 'browse' ? '#e5eddf' : 'transparent',
+              color: activeTab === 'browse' ? '#28543d' : '#46534a',
             }}
           >
             <Compass size={16} /> Browse Books
           </button>
 
           {isAuthenticated && user ? (
-            <div style={styles.navUserControls}>
+            <div className="nav-user-controls">
               {user.role === 'reader' && (
                 <button
                   onClick={() => setActiveTab('my-rentals')}
                   style={{
                     ...styles.tabBtn,
-                    backgroundColor: activeTab === 'my-rentals' ? '#eff6ff' : 'transparent',
-                    color: activeTab === 'my-rentals' ? '#1d4ed8' : '#4b5563',
+                    backgroundColor: activeTab === 'my-rentals' ? '#e5eddf' : 'transparent',
+                    color: activeTab === 'my-rentals' ? '#28543d' : '#46534a',
                   }}
                 >
                   <PackageCheck size={16} /> My Rentals
@@ -104,8 +101,8 @@ const AppContent: React.FC = () => {
                   onClick={() => setActiveTab('dashboard')}
                   style={{
                     ...styles.tabBtn,
-                    backgroundColor: activeTab === 'dashboard' ? '#eff6ff' : 'transparent',
-                    color: activeTab === 'dashboard' ? '#1d4ed8' : '#4b5563',
+                    backgroundColor: activeTab === 'dashboard' ? '#e5eddf' : 'transparent',
+                    color: activeTab === 'dashboard' ? '#28543d' : '#46534a',
                   }}
                 >
                   <Building2 size={16} /> My Library
@@ -117,8 +114,8 @@ const AppContent: React.FC = () => {
                   onClick={() => setActiveTab('deliveries')}
                   style={{
                     ...styles.tabBtn,
-                    backgroundColor: activeTab === 'deliveries' ? '#eff6ff' : 'transparent',
-                    color: activeTab === 'deliveries' ? '#1d4ed8' : '#4b5563',
+                    backgroundColor: activeTab === 'deliveries' ? '#e5eddf' : 'transparent',
+                    color: activeTab === 'deliveries' ? '#28543d' : '#46534a',
                   }}
                 >
                   <Truck size={16} /> Deliveries
@@ -137,8 +134,8 @@ const AppContent: React.FC = () => {
                 onClick={() => setActiveTab('profile')}
                 style={{
                   ...styles.tabBtn,
-                  backgroundColor: activeTab === 'profile' ? '#eff6ff' : 'transparent',
-                  color: activeTab === 'profile' ? '#1d4ed8' : '#4b5563',
+                  backgroundColor: activeTab === 'profile' ? '#e5eddf' : 'transparent',
+                  color: activeTab === 'profile' ? '#28543d' : '#46534a',
                 }}
               >
                 <User size={16} /> Profile
@@ -157,7 +154,7 @@ const AppContent: React.FC = () => {
       </nav>
 
       {/* Main Content Area */}
-      <main style={styles.main}>
+      <main className="site-main">
         {notice && <div role="status" style={{ padding: '12px', marginBottom: '16px', background: '#f0fdf4', color: '#166534', borderRadius: '8px' }}>
           {notice} <button onClick={() => setNotice('')} style={{ marginLeft: '8px', cursor: 'pointer' }}>Dismiss</button>
         </div>}
@@ -179,13 +176,7 @@ const AppContent: React.FC = () => {
           <AdminDashboard />
         ) : (
           <div>
-            {/* Hero Banner for Discovery */}
-            <div style={styles.heroSection}>
-              <h2 style={styles.heroTitle}>Books at your doorstep, from libraries near you.</h2>
-              <p style={styles.heroText}>
-                Discover books stocked in local libraries within your neighborhood, rent with transparent daily rates, and get doorstep delivery!
-              </p>
-            </div>
+            <LibraryHero />
 
             <ReaderDiscoveryView
               onRentSuccess={() => {
@@ -237,10 +228,9 @@ const AppContent: React.FC = () => {
       </div>}
 
       {/* Footer */}
-      <footer style={styles.footer}>
-        <p style={styles.footerText}>
-          PUSTAK Platform • Phase 4: Rental Booking Engine & Simulated Payment Gateway
-        </p>
+      <footer className="site-footer">
+        <span className="footer-brand">PUSTAK</span>
+        <span>Connecting readers with neighborhood libraries.</span>
       </footer>
     </div>
   );
@@ -261,7 +251,7 @@ const styles: { [key: string]: React.CSSProperties } = {
     minHeight: '100vh',
     display: 'flex',
     flexDirection: 'column',
-    backgroundColor: '#f9fafb',
+    backgroundColor: '#f7f6ef',
     fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
   },
   loadingContainer: {
@@ -290,7 +280,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   logoIcon: {
     width: '40px',
     height: '40px',
-    backgroundColor: '#1d4ed8',
+    backgroundColor: '#244c36',
     borderRadius: '10px',
     display: 'flex',
     alignItems: 'center',
@@ -299,7 +289,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   brandTitle: {
     fontSize: '1.35rem',
     fontWeight: 800,
-    color: '#1e3a8a',
+    color: '#254631',
     margin: 0,
     lineHeight: 1.1,
   },
@@ -335,8 +325,8 @@ const styles: { [key: string]: React.CSSProperties } = {
     alignItems: 'center',
     gap: '6px',
     padding: '7px 12px',
-    borderRadius: '6px',
-    border: '1px solid #e5e7eb',
+    borderRadius: '9px',
+    border: '1px solid transparent',
     fontSize: '0.85rem',
     fontWeight: 600,
     cursor: 'pointer',
@@ -347,9 +337,9 @@ const styles: { [key: string]: React.CSSProperties } = {
     alignItems: 'center',
     gap: '6px',
     padding: '8px 16px',
-    backgroundColor: '#2563eb',
+    backgroundColor: '#28543d',
     color: '#ffffff',
-    borderRadius: '6px',
+    borderRadius: '10px',
     border: 'none',
     fontSize: '0.85rem',
     fontWeight: 600,
