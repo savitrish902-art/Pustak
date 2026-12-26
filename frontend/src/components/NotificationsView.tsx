@@ -13,7 +13,7 @@ export const NotificationsView: React.FC<{ notifications: ReturnType<typeof useN
     {!items.length && !error && <p>No notifications yet. Rental updates will appear here.</p>}
     <div style={{ display: 'grid', gap: 10 }}>
       {items.map(item => <article key={item.id} style={{ padding: 16, borderRadius: 8,
-        background: item.read_at ? '#fff' : '#e5eddf', border: '1px solid #d7e4d0' }}>
+        background: item.read_at ? '#fff' : '#eae0fa', border: '1px solid #d7e4d0' }}>
         <strong>{item.message}</strong>
         <p style={{ margin: '6px 0', color: '#475569' }}>Rental {item.rental_id.slice(0, 8)} · {new Date(item.created_at).toLocaleString()}</p>
         {!item.read_at && <button onClick={() => void markRead(item.id)}>Mark as read</button>}

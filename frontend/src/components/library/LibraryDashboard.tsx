@@ -104,7 +104,7 @@ export const LibraryDashboard: React.FC = () => {
   if (isLoading) {
     return (
       <div style={styles.loadingContainer}>
-        <Loader2 size={32} className="animate-spin" color="#28543d" />
+        <Loader2 size={32} className="animate-spin" color="#6542a6" />
         <p style={{ marginTop: '12px', color: '#6b7280' }}>Loading your library dashboard...</p>
       </div>
     );
@@ -165,7 +165,7 @@ export const LibraryDashboard: React.FC = () => {
       <div style={styles.metricsGrid}>
         <div style={styles.metricCard}>
           <div style={styles.metricIconWrap}>
-            <BookOpen size={22} color="#28543d" />
+            <BookOpen size={22} color="#6542a6" />
           </div>
           <div>
             <div style={styles.metricVal}>{totalTitles}</div>
@@ -219,7 +219,7 @@ export const LibraryDashboard: React.FC = () => {
           onClick={() => setActiveTab('inventory')}
           style={{
             ...styles.tabBtn,
-            borderBottomColor: activeTab === 'inventory' ? '#28543d' : 'transparent',
+            borderBottomColor: activeTab === 'inventory' ? '#6542a6' : 'transparent',
             color: activeTab === 'inventory' ? '#244c36' : '#6b7280',
           }}
         >
@@ -230,7 +230,7 @@ export const LibraryDashboard: React.FC = () => {
           onClick={() => setActiveTab('orders')}
           style={{
             ...styles.tabBtn,
-            borderBottomColor: activeTab === 'orders' ? '#28543d' : 'transparent',
+            borderBottomColor: activeTab === 'orders' ? '#6542a6' : 'transparent',
             color: activeTab === 'orders' ? '#244c36' : '#6b7280',
           }}
         >
@@ -293,7 +293,7 @@ export const LibraryDashboard: React.FC = () => {
                               item.condition === 'new'
                                 ? '#ecfdf5'
                                 : item.condition === 'good'
-                                ? '#e5eddf'
+                                ? '#eae0fa'
                                 : '#fef3c7',
                             color:
                               item.condition === 'new'
@@ -438,7 +438,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   libraryIconCircle: {
     width: '56px',
     height: '56px',
-    backgroundColor: '#e5eddf',
+    backgroundColor: '#eae0fa',
     borderRadius: '12px',
     display: 'flex',
     alignItems: 'center',
@@ -479,7 +479,7 @@ const styles: { [key: string]: React.CSSProperties } = {
     display: 'inline-flex',
     alignItems: 'center',
     gap: '6px',
-    backgroundColor: '#28543d',
+    backgroundColor: '#6542a6',
     color: '#ffffff',
     padding: '10px 18px',
     borderRadius: '8px',
@@ -490,7 +490,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   },
   metricsGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))',
     gap: '16px',
   },
   metricCard: {
@@ -506,7 +506,7 @@ const styles: { [key: string]: React.CSSProperties } = {
     width: '44px',
     height: '44px',
     borderRadius: '10px',
-    backgroundColor: '#e5eddf',
+    backgroundColor: '#eae0fa',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -575,7 +575,7 @@ const styles: { [key: string]: React.CSSProperties } = {
     alignItems: 'center',
     gap: '6px',
     padding: '9px 16px',
-    backgroundColor: '#28543d',
+    backgroundColor: '#6542a6',
     color: '#ffffff',
     borderRadius: '6px',
     fontWeight: 600,

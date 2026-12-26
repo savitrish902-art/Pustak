@@ -73,7 +73,7 @@ export const RentalCheckoutModal: React.FC<RentalCheckoutModalProps> = ({
 
   return (
     <div style={styles.overlay}>
-      <div style={styles.modal}>
+      <div className="modal-surface" style={styles.modal}>
         {completedOrder ? (
           /* Order Success View */
           <div style={styles.successCard}>
@@ -125,7 +125,7 @@ export const RentalCheckoutModal: React.FC<RentalCheckoutModalProps> = ({
           <div>
             <div style={styles.modalHeader}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <CreditCard size={22} color="#28543d" />
+                <CreditCard size={22} color="#6542a6" />
                 <h3 style={styles.modalTitle}>Rent Book Checkout</h3>
               </div>
               <button onClick={onClose} style={styles.closeBtn}>
@@ -165,8 +165,8 @@ export const RentalCheckoutModal: React.FC<RentalCheckoutModalProps> = ({
                       onClick={() => setRentalDays(days)}
                       style={{
                         ...styles.durationBtn,
-                        borderColor: rentalDays === days ? '#28543d' : '#e5e7eb',
-                        backgroundColor: rentalDays === days ? '#e5eddf' : '#ffffff',
+                        borderColor: rentalDays === days ? '#6542a6' : '#e5e7eb',
+                        backgroundColor: rentalDays === days ? '#eae0fa' : '#ffffff',
                         color: rentalDays === days ? '#244c36' : '#374151',
                       }}
                     >
@@ -212,7 +212,7 @@ export const RentalCheckoutModal: React.FC<RentalCheckoutModalProps> = ({
 
                 <div style={styles.billRow}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <Truck size={14} color="#28543d" /> Flat Doorstep Delivery:
+                    <Truck size={14} color="#6542a6" /> Flat Doorstep Delivery:
                   </span>
                   <span>₹{deliveryFee.toFixed(2)}</span>
                 </div>
@@ -322,7 +322,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   },
   libTag: {
     fontSize: '0.8rem',
-    color: '#28543d',
+    color: '#6542a6',
     fontWeight: 600,
     marginTop: '6px',
   },
@@ -509,7 +509,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   doneBtn: {
     width: '100%',
     padding: '12px',
-    backgroundColor: '#28543d',
+    backgroundColor: '#6542a6',
     color: '#ffffff',
     border: 'none',
     borderRadius: '8px',

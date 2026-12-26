@@ -24,6 +24,8 @@ import {
   LogOut,
   LogIn,
   Bell,
+  Menu,
+  X,
 } from 'lucide-react';
 
 const AppContent: React.FC = () => {
@@ -34,6 +36,7 @@ const AppContent: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'browse' | 'dashboard' | 'my-rentals' | 'deliveries' | 'admin' | 'profile' | 'notifications'>('browse');
   const notifications = useNotifications(user?.id);
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
@@ -46,6 +49,22 @@ const AppContent: React.FC = () => {
     }
   }, [user?.role]);
 
+  useEffect(() => {
+    if (isAuthenticated) {
+      setShowAuthModal(false);
+      setMenuOpen(false);
+    }
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (!showAuthModal) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setShowAuthModal(false);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [showAuthModal]);
+
   if (isLoading) {
     return (
       <div style={styles.loadingContainer}>
@@ -57,8 +76,10 @@ const AppContent: React.FC = () => {
   return (
     <div style={styles.container}>
       {/* Top Navigation Bar */}
-      <nav className="site-nav" aria-label="Main navigation">
-        <button className="brand" onClick={() => setActiveTab('browse')}>
+      <nav className="site-nav" aria-label="Main navigation" onKeyDown={(event) => {
+        if (event.key === 'Escape') setMenuOpen(false);
+      }}>
+        <button className="brand" onClick={() => { setActiveTab('browse'); setMenuOpen(false); }}>
           <span className="brand-mark">
             <BookOpen size={24} color="#ffffff" />
           </span>
@@ -68,14 +89,19 @@ const AppContent: React.FC = () => {
           </span>
         </button>
 
-        <div className="nav-actions">
+        <button className="nav-menu-toggle" aria-expanded={menuOpen} aria-controls="site-navigation"
+          onClick={() => setMenuOpen(open => !open)}>
+          {menuOpen ? <X size={19} /> : <Menu size={19} />} {menuOpen ? 'Close' : 'Menu'}
+        </button>
+        <div id="site-navigation" className={`nav-actions${menuOpen ? ' is-open' : ''}`}
+          onClick={(event) => { if ((event.target as HTMLElement).closest('button')) setMenuOpen(false); }}>
 
           <button
             onClick={() => setActiveTab('browse')}
             style={{
               ...styles.tabBtn,
-              backgroundColor: activeTab === 'browse' ? '#e5eddf' : 'transparent',
-              color: activeTab === 'browse' ? '#28543d' : '#46534a',
+              backgroundColor: activeTab === 'browse' ? '#eae0fa' : 'transparent',
+              color: activeTab === 'browse' ? '#6542a6' : '#514663',
             }}
           >
             <Compass size={16} /> Browse Books
@@ -88,8 +114,8 @@ const AppContent: React.FC = () => {
                   onClick={() => setActiveTab('my-rentals')}
                   style={{
                     ...styles.tabBtn,
-                    backgroundColor: activeTab === 'my-rentals' ? '#e5eddf' : 'transparent',
-                    color: activeTab === 'my-rentals' ? '#28543d' : '#46534a',
+                    backgroundColor: activeTab === 'my-rentals' ? '#eae0fa' : 'transparent',
+                    color: activeTab === 'my-rentals' ? '#6542a6' : '#514663',
                   }}
                 >
                   <PackageCheck size={16} /> My Rentals
@@ -101,8 +127,8 @@ const AppContent: React.FC = () => {
                   onClick={() => setActiveTab('dashboard')}
                   style={{
                     ...styles.tabBtn,
-                    backgroundColor: activeTab === 'dashboard' ? '#e5eddf' : 'transparent',
-                    color: activeTab === 'dashboard' ? '#28543d' : '#46534a',
+                    backgroundColor: activeTab === 'dashboard' ? '#eae0fa' : 'transparent',
+                    color: activeTab === 'dashboard' ? '#6542a6' : '#514663',
                   }}
                 >
                   <Building2 size={16} /> My Library
@@ -114,8 +140,8 @@ const AppContent: React.FC = () => {
                   onClick={() => setActiveTab('deliveries')}
                   style={{
                     ...styles.tabBtn,
-                    backgroundColor: activeTab === 'deliveries' ? '#e5eddf' : 'transparent',
-                    color: activeTab === 'deliveries' ? '#28543d' : '#46534a',
+                    backgroundColor: activeTab === 'deliveries' ? '#eae0fa' : 'transparent',
+                    color: activeTab === 'deliveries' ? '#6542a6' : '#514663',
                   }}
                 >
                   <Truck size={16} /> Deliveries
@@ -134,14 +160,14 @@ const AppContent: React.FC = () => {
                 onClick={() => setActiveTab('profile')}
                 style={{
                   ...styles.tabBtn,
-                  backgroundColor: activeTab === 'profile' ? '#e5eddf' : 'transparent',
-                  color: activeTab === 'profile' ? '#28543d' : '#46534a',
+                  backgroundColor: activeTab === 'profile' ? '#eae0fa' : 'transparent',
+                  color: activeTab === 'profile' ? '#6542a6' : '#514663',
                 }}
               >
                 <User size={16} /> Profile
               </button>
 
-              <button onClick={logout} style={styles.navLogoutBtn} title="Sign Out">
+              <button onClick={() => { logout(); setActiveTab('browse'); }} style={styles.navLogoutBtn} title="Sign Out" aria-label="Sign Out">
                 <LogOut size={16} />
               </button>
             </div>
@@ -194,7 +220,9 @@ const AppContent: React.FC = () => {
       {/* Auth Modal */}
       {showAuthModal && !isAuthenticated && !resetToken && !verifyToken && (
         <div style={styles.modalOverlay} onClick={() => setShowAuthModal(false)}>
-          <div style={styles.authModalCard} onClick={(e) => e.stopPropagation()}>
+          <div className="auth-modal-card" role="dialog" aria-modal="true" aria-label="Account access"
+            style={styles.authModalCard} onClick={(e) => e.stopPropagation()}>
+            <button className="auth-close" aria-label="Close sign in" onClick={() => setShowAuthModal(false)}><X size={18} /></button>
             {authMode === 'login' ? (
               <LoginForm onSwitchToRegister={() => setAuthMode('register')} onForgotPassword={() => setAuthMode('forgot')}
                 onVerifyEmail={() => setAuthMode('verify')} />
@@ -251,7 +279,7 @@ const styles: { [key: string]: React.CSSProperties } = {
     minHeight: '100vh',
     display: 'flex',
     flexDirection: 'column',
-    backgroundColor: '#f7f6ef',
+    backgroundColor: '#f7f4fc',
     fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
   },
   loadingContainer: {
@@ -289,7 +317,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   brandTitle: {
     fontSize: '1.35rem',
     fontWeight: 800,
-    color: '#254631',
+    color: '#33234f',
     margin: 0,
     lineHeight: 1.1,
   },
@@ -337,7 +365,7 @@ const styles: { [key: string]: React.CSSProperties } = {
     alignItems: 'center',
     gap: '6px',
     padding: '8px 16px',
-    backgroundColor: '#28543d',
+    backgroundColor: '#6542a6',
     color: '#ffffff',
     borderRadius: '10px',
     border: 'none',

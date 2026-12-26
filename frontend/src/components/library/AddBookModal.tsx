@@ -54,10 +54,10 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
 
   return (
     <div style={styles.overlay}>
-      <div style={styles.modal}>
+      <div className="modal-surface" style={styles.modal}>
         <div style={styles.modalHeader}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <PlusCircle size={22} color="#28543d" />
+            <PlusCircle size={22} color="#6542a6" />
             <h3 style={styles.modalTitle}>Stock a Book in Library</h3>
           </div>
           <button onClick={onClose} style={styles.closeBtn}>
@@ -74,7 +74,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
 
         <form onSubmit={handleSubmit} style={styles.form}>
           <div style={styles.sectionHeading}>📖 Book Details</div>
-          <div style={styles.row}>
+          <div className="responsive-row" style={styles.row}>
             <div style={styles.formGroup}>
               <label style={styles.label}>Book Title</label>
               <input
@@ -99,7 +99,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
             </div>
           </div>
 
-          <div style={styles.row}>
+          <div className="responsive-row" style={styles.row}>
             <div style={styles.formGroup}>
               <label style={styles.label}>ISBN (10 or 13 digits)</label>
               <input
@@ -135,7 +135,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
           </div>
 
           <div style={styles.sectionHeading}>🏷️ Rental Rates & Copies on Shelf</div>
-          <div style={styles.row3}>
+          <div className="responsive-row" style={styles.row3}>
             <div style={styles.formGroup}>
               <label style={styles.label}>Physical Copies</label>
               <input
@@ -175,7 +175,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
             </div>
           </div>
 
-          <div style={styles.row}>
+          <div className="responsive-row" style={styles.row}>
             <div style={styles.formGroup}>
               <label style={styles.label}>Physical Condition</label>
               <select
@@ -353,7 +353,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   },
   submitBtn: {
     padding: '8px 18px',
-    backgroundColor: '#28543d',
+    backgroundColor: '#6542a6',
     color: '#ffffff',
     border: 'none',
     borderRadius: '6px',

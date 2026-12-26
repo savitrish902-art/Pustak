@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { bookService, BookDiscoveryItem, NearbyStockInfo } from '../../services/bookService';
 import { BookDiscoveryCard } from './BookDiscoveryCard';
 import { RentalCheckoutModal } from '../rental/RentalCheckoutModal';
@@ -18,10 +18,14 @@ export const ReaderDiscoveryView: React.FC<ReaderDiscoveryViewProps> = ({
   const { user, isAuthenticated } = useAuth();
   const [books, setBooks] = useState<BookDiscoveryItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [searchError, setSearchError] = useState(false);
+  const [locationMessage, setLocationMessage] = useState('');
+  const [checkoutMessage, setCheckoutMessage] = useState('');
+  const requestId = useRef(0);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [radiusKm, setRadiusKm] = useState<number>(10);
-  const [latitude, setLatitude] = useState<number>(user?.latitude || 28.6139);
-  const [longitude, setLongitude] = useState<number>(user?.longitude || 77.2090);
+  const [latitude, setLatitude] = useState<number>(user?.latitude ?? 28.6139);
+  const [longitude, setLongitude] = useState<number>(user?.longitude ?? 77.2090);
 
   // Modals state
   const [previewBook, setPreviewBook] = useState<BookDiscoveryItem | null>(null);
@@ -31,7 +35,9 @@ export const ReaderDiscoveryView: React.FC<ReaderDiscoveryViewProps> = ({
   } | null>(null);
 
   const fetchNearbyBooks = async () => {
+    const currentRequest = ++requestId.current;
     setIsLoading(true);
+    setSearchError(false);
     try {
       const data = await bookService.discoverNearby(
         latitude,
@@ -40,16 +46,17 @@ export const ReaderDiscoveryView: React.FC<ReaderDiscoveryViewProps> = ({
         searchQuery || undefined,
         true
       );
-      setBooks(data);
-    } catch (err) {
-      console.error('Error discovering books:', err);
+      if (currentRequest === requestId.current) setBooks(data);
+    } catch {
+      if (currentRequest === requestId.current) setSearchError(true);
     } finally {
-      setIsLoading(false);
+      if (currentRequest === requestId.current) setIsLoading(false);
     }
   };
 
   useEffect(() => {
     fetchNearbyBooks();
+    return () => { requestId.current++; };
   }, [radiusKm, latitude, longitude]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -58,22 +65,29 @@ export const ReaderDiscoveryView: React.FC<ReaderDiscoveryViewProps> = ({
   };
 
   const handleDetectGPS = () => {
+    setLocationMessage('Finding your location…');
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           setLatitude(pos.coords.latitude);
           setLongitude(pos.coords.longitude);
+          setLocationMessage('Location updated.');
         },
         () => {
-          alert('Could not detect location. Using current coordinates.');
+          setLocationMessage('Location unavailable. Your current search area is unchanged.');
         }
       );
-    }
+    } else setLocationMessage('Location is not supported in this browser.');
   };
 
   const handleStartCheckout = (bookItem: BookDiscoveryItem, stockInfo: NearbyStockInfo) => {
     if (!isAuthenticated) {
       if (onRequireAuth) onRequireAuth();
+      return;
+    }
+    if (user?.role !== 'reader') {
+      setPreviewBook(null);
+      setCheckoutMessage('Only reader accounts can place rental orders.');
       return;
     }
     setPreviewBook(null);
@@ -89,6 +103,8 @@ export const ReaderDiscoveryView: React.FC<ReaderDiscoveryViewProps> = ({
             <Search size={18} color="#9ca3af" />
             <input
               type="search"
+              maxLength={100}
+              aria-label="Search titles, authors or genres"
               placeholder="Search titles, authors or genres"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -101,7 +117,7 @@ export const ReaderDiscoveryView: React.FC<ReaderDiscoveryViewProps> = ({
         </form>
 
         <div style={styles.filterControls}>
-          <div style={styles.radiusGroup}>
+          <div className="radius-group" style={styles.radiusGroup}>
             <span style={styles.filterLabel}>
               <SlidersHorizontal size={14} /> Distance Radius:
             </span>
@@ -112,7 +128,7 @@ export const ReaderDiscoveryView: React.FC<ReaderDiscoveryViewProps> = ({
                 onClick={() => setRadiusKm(r)}
                 style={{
                   ...styles.radiusPill,
-                  backgroundColor: radiusKm === r ? '#28543d' : '#f4f5ef',
+                  backgroundColor: radiusKm === r ? '#6542a6' : '#f3eff9',
                   color: radiusKm === r ? '#ffffff' : '#4b5563',
                   fontWeight: radiusKm === r ? 700 : 500,
                 }}
@@ -123,11 +139,15 @@ export const ReaderDiscoveryView: React.FC<ReaderDiscoveryViewProps> = ({
           </div>
 
           <button type="button" onClick={handleDetectGPS} style={styles.gpsBtn}>
-            <MapPin size={14} color="#059669" />
+            <MapPin size={14} />
             <span>GPS: {latitude.toFixed(2)}°, {longitude.toFixed(2)}° (Update)</span>
           </button>
         </div>
+        {locationMessage && <p className="location-message" role="status">{locationMessage}</p>}
       </div>
+      {checkoutMessage && <div className="location-message" role="status">
+        {checkoutMessage} <button onClick={() => setCheckoutMessage('')}>Dismiss</button>
+      </div>}
 
       {/* Results Header */}
       <div style={styles.resultsHeader}>
@@ -140,8 +160,14 @@ export const ReaderDiscoveryView: React.FC<ReaderDiscoveryViewProps> = ({
       {/* Grid or Empty State */}
       {isLoading ? (
         <div style={styles.loadingWrap}>
-          <Loader2 size={32} className="animate-spin" color="#28543d" />
+          <Loader2 size={32} className="animate-spin" color="#6542a6" />
           <p style={{ marginTop: '12px', color: '#6b7280' }}>Finding books in nearby libraries...</p>
+        </div>
+      ) : searchError ? (
+        <div className="empty-library" role="alert">
+          <h3>Couldn’t load nearby books</h3>
+          <p>Check your connection and try again.</p>
+          <button onClick={fetchNearbyBooks}>Try again</button>
         </div>
       ) : books.length === 0 ? (
         <div className="empty-library">
@@ -169,7 +195,7 @@ export const ReaderDiscoveryView: React.FC<ReaderDiscoveryViewProps> = ({
       {/* Library Selection Preview Modal */}
       {previewBook && (
         <div style={styles.modalOverlay}>
-          <div style={styles.modal}>
+          <div className="modal-surface" style={styles.modal}>
             <div style={styles.modalHeader}>
               <h3 style={styles.modalTitle}>Rent "{previewBook.book.title}"</h3>
               <button onClick={() => setPreviewBook(null)} style={styles.closeBtn}>
@@ -268,7 +294,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   },
   searchBtn: {
     padding: '10px 20px',
-    backgroundColor: '#28543d',
+    backgroundColor: '#6542a6',
     color: '#ffffff',
     border: 'none',
     borderRadius: '8px',
@@ -309,10 +335,10 @@ const styles: { [key: string]: React.CSSProperties } = {
     alignItems: 'center',
     gap: '6px',
     padding: '6px 12px',
-    backgroundColor: '#ecfdf5',
-    border: '1px solid #a7f3d0',
+    backgroundColor: '#f0e8fc',
+    border: '1px solid #d9c8ef',
     borderRadius: '8px',
-    color: '#065f46',
+    color: '#563783',
     fontSize: '0.8rem',
     fontWeight: 600,
     cursor: 'pointer',
@@ -366,7 +392,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   },
   expandRadiusBtn: {
     padding: '8px 16px',
-    backgroundColor: '#28543d',
+    backgroundColor: '#6542a6',
     color: '#ffffff',
     borderRadius: '6px',
     border: 'none',
@@ -479,7 +505,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   chooseLibBtn: {
     marginTop: '6px',
     padding: '6px 12px',
-    backgroundColor: '#28543d',
+    backgroundColor: '#6542a6',
     color: '#ffffff',
     border: 'none',
     borderRadius: '6px',

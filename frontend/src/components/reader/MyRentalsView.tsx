@@ -74,7 +74,7 @@ export const MyRentalsView: React.FC = () => {
   if (isLoading) {
     return (
       <div style={styles.loadingWrap}>
-        <Loader2 size={32} className="animate-spin" color="#28543d" />
+        <Loader2 size={32} className="animate-spin" color="#6542a6" />
         <p style={{ marginTop: '12px', color: '#6b7280' }}>Loading your rental orders...</p>
       </div>
     );
@@ -302,7 +302,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   },
   gridDetails: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))',
     gap: '16px',
     alignItems: 'center',
   },

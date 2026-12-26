@@ -39,7 +39,7 @@ export const UserProfile: React.FC<{ onPasswordChanged: () => void }> = ({ onPas
   const getRoleBadge = (role: string) => {
     switch (role) {
       case 'reader':
-        return { label: 'Reader', bg: '#e5eddf', color: '#244c36', border: '#c7d9bf' };
+        return { label: 'Reader', bg: '#eae0fa', color: '#244c36', border: '#c7d9bf' };
       case 'library_owner':
         return { label: 'Library Owner', bg: '#fef3c7', color: '#b45309', border: '#fde68a' };
       case 'delivery_partner':
@@ -140,7 +140,7 @@ export const UserProfile: React.FC<{ onPasswordChanged: () => void }> = ({ onPas
 const styles: { [key: string]: React.CSSProperties } = {
   passwordForm: { display: 'grid', gap: '10px', marginBottom: '20px', fontSize: '0.9rem' },
   passwordInput: { display: 'block', width: '100%', boxSizing: 'border-box', padding: '9px', marginTop: '4px', border: '1px solid #d1d5db', borderRadius: '6px' },
-  passwordButton: { padding: '10px', backgroundColor: '#28543d', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' },
+  passwordButton: { padding: '10px', backgroundColor: '#6542a6', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' },
   card: {
     backgroundColor: '#ffffff',
     borderRadius: '12px',
@@ -158,7 +158,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   avatar: {
     width: '64px',
     height: '64px',
-    backgroundColor: '#e5eddf',
+    backgroundColor: '#eae0fa',
     borderRadius: '50%',
     display: 'flex',
     alignItems: 'center',

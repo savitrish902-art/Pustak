@@ -119,7 +119,7 @@ export const DeliveryPartnerDashboard: React.FC = () => {
   if (isLoading) {
     return (
       <div style={styles.loadingWrap}>
-        <Loader2 size={36} className="animate-spin" color="#28543d" />
+        <Loader2 size={36} className="animate-spin" color="#6542a6" />
         <p style={{ marginTop: '12px', color: '#6b7280', fontWeight: 500 }}>
           Loading delivery partner hub...
         </p>
@@ -171,7 +171,7 @@ export const DeliveryPartnerDashboard: React.FC = () => {
 
         <div style={styles.statCard}>
           <div style={styles.statIconWrapBlue}>
-            <Navigation size={20} color="#28543d" />
+            <Navigation size={20} color="#6542a6" />
           </div>
           <div>
             <span style={styles.statLabel}>Active Runs (In Transit)</span>
@@ -194,7 +194,7 @@ export const DeliveryPartnerDashboard: React.FC = () => {
       <div style={styles.section}>
         <div style={styles.sectionHeader}>
           <div style={styles.sectionTitleGroup}>
-            <Navigation size={20} color="#28543d" />
+            <Navigation size={20} color="#6542a6" />
             <h3 style={styles.sectionTitle}>Active Runs (Doorstep Verification)</h3>
           </div>
           <span style={styles.activeBadge}>{activeRuns.length} In Transit</span>
@@ -354,7 +354,7 @@ export const DeliveryPartnerDashboard: React.FC = () => {
 
                 <div style={styles.routeBox}>
                   <div style={styles.routeStop}>
-                    <Building2 size={16} color="#28543d" />
+                    <Building2 size={16} color="#6542a6" />
                     <div>
                       <span style={styles.stopLabel}>Pickup Library:</span>
                       <strong style={styles.stopText}>{task.library_name}</strong>
@@ -443,7 +443,7 @@ const styles: Record<string, React.CSSProperties> = {
     width: '52px',
     height: '52px',
     borderRadius: '12px',
-    backgroundColor: '#28543d',
+    backgroundColor: '#6542a6',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -489,7 +489,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   statsGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))',
     gap: '16px',
     marginBottom: '28px',
   },
@@ -563,7 +563,7 @@ const styles: Record<string, React.CSSProperties> = {
     margin: 0,
   },
   activeBadge: {
-    backgroundColor: '#e5eddf',
+    backgroundColor: '#eae0fa',
     color: '#244c36',
     fontSize: '12px',
     fontWeight: 600,
@@ -609,7 +609,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   activeRunCard: {
     backgroundColor: '#ffffff',
-    border: '2px solid #42694c',
+    border: '2px solid #7651a2',
     borderRadius: '12px',
     padding: '20px',
     boxShadow: '0 4px 12px rgba(59, 130, 246, 0.08)',
@@ -621,7 +621,7 @@ const styles: Record<string, React.CSSProperties> = {
     marginBottom: '16px',
   },
   inTransitTag: {
-    backgroundColor: '#e5eddf',
+    backgroundColor: '#eae0fa',
     color: '#244c36',
     fontSize: '11px',
     fontWeight: 700,
@@ -815,7 +815,7 @@ const styles: Record<string, React.CSSProperties> = {
     padding: '10px 18px',
     borderRadius: '8px',
     border: 'none',
-    backgroundColor: '#28543d',
+    backgroundColor: '#6542a6',
     color: '#ffffff',
     fontSize: '14px',
     fontWeight: 600,

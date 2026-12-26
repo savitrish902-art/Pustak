@@ -24,6 +24,8 @@ def calculate_haversine_distance(
         math.sin(delta_phi / 2.0) ** 2
         + math.cos(phi1) * math.cos(phi2) * math.sin(delta_lambda / 2.0) ** 2
     )
+    # Floating point rounding can put antipodal points just outside [0, 1].
+    a = min(1.0, max(0.0, a))
     c = 2.0 * math.atan2(math.sqrt(a), math.sqrt(1.0 - a))
 
     distance_km = EARTH_RADIUS_KM * c

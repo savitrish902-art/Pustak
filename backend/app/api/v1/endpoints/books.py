@@ -1,7 +1,8 @@
 from typing import List, Optional, Dict
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import or_
+from sqlalchemy.exc import IntegrityError
 
 from app.core.dependencies import get_current_active_user
 from app.db.session import get_db
@@ -25,7 +26,7 @@ def discover_nearby_books(
     latitude: float = Query(..., ge=-90.0, le=90.0, description="Reader's latitude"),
     longitude: float = Query(..., ge=-180.0, le=180.0, description="Reader's longitude"),
     radius_km: float = Query(10.0, gt=0, le=100.0, description="Search radius in kilometers"),
-    query: Optional[str] = Query(None, description="Search keyword (title, author, or genre)"),
+    query: Optional[str] = Query(None, max_length=100, description="Search keyword (title, author, or genre)"),
     available_only: bool = Query(True, description="Only show books with available copies for rent"),
     db: Session = Depends(get_db),
 ):
@@ -35,7 +36,13 @@ def discover_nearby_books(
     sorted by closest library distance.
     """
     # 1. Fetch approved libraries and filter by distance using Haversine formula
-    approved_libraries = db.query(Library).filter(Library.status == LibraryStatus.APPROVED).all()
+    # A latitude bound safely excludes distant libraries, including near the poles
+    # and across the date line. Haversine still determines the final distance.
+    latitude_delta = radius_km / 111.0 + 0.01
+    approved_libraries = db.query(Library).filter(
+        Library.status == LibraryStatus.APPROVED,
+        Library.latitude.between(max(-90, latitude - latitude_delta), min(90, latitude + latitude_delta)),
+    ).all()
     
     nearby_libraries_map: Dict[str, tuple[Library, float]] = {}
     for lib in approved_libraries:
@@ -48,7 +55,7 @@ def discover_nearby_books(
 
     # 2. Query inventory items stocked in these nearby libraries
     nearby_lib_ids = list(nearby_libraries_map.keys())
-    inv_query = db.query(LibraryInventory).join(Book).filter(
+    inv_query = db.query(LibraryInventory).options(joinedload(LibraryInventory.book)).join(Book).filter(
         LibraryInventory.library_id.in_(nearby_lib_ids)
     )
 
@@ -56,13 +63,12 @@ def discover_nearby_books(
         inv_query = inv_query.filter(LibraryInventory.available_copies > 0)
 
     if query:
-        search_pattern = f"%{query}%"
         inv_query = inv_query.filter(
             or_(
-                Book.title.ilike(search_pattern),
-                Book.author.ilike(search_pattern),
-                Book.isbn.ilike(search_pattern),
-                Book.genre.ilike(search_pattern),
+                Book.title.icontains(query, autoescape=True),
+                Book.author.icontains(query, autoescape=True),
+                Book.isbn.icontains(query, autoescape=True),
+                Book.genre.icontains(query, autoescape=True),
             )
         )
 
@@ -116,14 +122,14 @@ def discover_nearby_books(
         )
 
     # Sort books by closest distance ascending
-    results.sort(key=lambda x: x.closest_distance_km)
+    results.sort(key=lambda x: (x.closest_distance_km, x.book.title.casefold(), x.book.id))
     return results
 
 
 @router.get("/", response_model=List[BookResponse])
 def search_books(
-    query: Optional[str] = Query(None, description="Search by title, author, or ISBN"),
-    genre: Optional[str] = Query(None, description="Filter by genre"),
+    query: Optional[str] = Query(None, max_length=100, description="Search by title, author, or ISBN"),
+    genre: Optional[str] = Query(None, max_length=50, description="Filter by genre"),
     skip: int = Query(0, ge=0, description="Offset for pagination"),
     limit: int = Query(20, ge=1, le=100, description="Number of results to return"),
     db: Session = Depends(get_db),
@@ -134,19 +140,18 @@ def search_books(
     db_query = db.query(Book)
 
     if query:
-        search_pattern = f"%{query}%"
         db_query = db_query.filter(
             or_(
-                Book.title.ilike(search_pattern),
-                Book.author.ilike(search_pattern),
-                Book.isbn.ilike(search_pattern),
+                Book.title.icontains(query, autoescape=True),
+                Book.author.icontains(query, autoescape=True),
+                Book.isbn.icontains(query, autoescape=True),
             )
         )
 
     if genre:
-        db_query = db_query.filter(Book.genre.ilike(f"%{genre}%"))
+        db_query = db_query.filter(Book.genre.icontains(genre, autoescape=True))
 
-    books = db_query.offset(skip).limit(limit).all()
+    books = db_query.order_by(Book.title, Book.id).offset(skip).limit(limit).all()
     return books
 
 
@@ -175,7 +180,14 @@ def create_book(
         publication_year=book_in.publication_year,
     )
     db.add(new_book)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        existing_book = db.query(Book).filter(Book.isbn == book_in.isbn).first()
+        if existing_book:
+            return existing_book
+        raise
     db.refresh(new_book)
     return new_book
 
