@@ -50,5 +50,14 @@ jobs:
       - run: docker compose up --build --wait --wait-timeout 180
       - run: curl --fail http://127.0.0.1:8080/ready
       - run: curl --fail http://127.0.0.1:8080/
+      - name: Capture container diagnostics
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color --tail=200
+          backend_id=$(docker compose ps -aq backend)
+          if [ -n "$backend_id" ]; then
+            docker inspect --format '{{json .State.Health}}' "$backend_id" || true
+          fi
       - if: always()
         run: docker compose down
