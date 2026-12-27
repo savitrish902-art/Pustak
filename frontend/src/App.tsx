@@ -13,6 +13,7 @@ import { DeliveryPartnerDashboard } from './components/delivery/DeliveryPartnerD
 import { AdminDashboard } from './components/admin/AdminDashboard';
 import { NotificationsView } from './components/NotificationsView';
 import { useNotifications } from './hooks/useNotifications';
+import { useSavedBooks } from './hooks/useSavedBooks';
 import {
   BookOpen,
   User,
@@ -26,6 +27,7 @@ import {
   Bell,
   Menu,
   X,
+  Bookmark,
 } from 'lucide-react';
 
 const AppContent: React.FC = () => {
@@ -33,7 +35,8 @@ const AppContent: React.FC = () => {
   const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot' | 'verify'>('login');
   const [resetToken, setResetToken] = useState<string | null>(() => new URLSearchParams(window.location.hash.slice(1)).get('reset'));
   const [verifyToken, setVerifyToken] = useState<string | null>(() => new URLSearchParams(window.location.hash.slice(1)).get('verify'));
-  const [activeTab, setActiveTab] = useState<'browse' | 'dashboard' | 'my-rentals' | 'deliveries' | 'admin' | 'profile' | 'notifications'>('browse');
+  const [activeTab, setActiveTab] = useState<'browse' | 'dashboard' | 'my-rentals' | 'saved' | 'deliveries' | 'admin' | 'profile' | 'notifications'>('browse');
+  const savedBooks = useSavedBooks(user?.role === 'reader' ? user.id : undefined);
   const notifications = useNotifications(user?.id);
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -121,6 +124,9 @@ const AppContent: React.FC = () => {
                   <PackageCheck size={16} /> My Rentals
                 </button>
               )}
+              {user.role === 'reader' && <button onClick={() => setActiveTab('saved')} style={styles.tabBtn}>
+                <Bookmark size={16} /> Reading List
+              </button>}
 
               {user.role === 'library_owner' && (
                 <button
@@ -192,6 +198,25 @@ const AppContent: React.FC = () => {
             setActiveTab('browse');
             setNotice('Password changed. Please sign in again on all devices.');
           }} />
+        ) : activeTab === 'saved' && user?.role === 'reader' ? (
+          <section className="reading-list">
+            <h1>Your reading list</h1>
+            <p>Books you have saved for later.</p>
+            {savedBooks.error && <p role="alert">{savedBooks.error}</p>}
+            {savedBooks.loading ? <p>Loading your list…</p> : savedBooks.books.length === 0 ? (
+              <div className="empty-library">
+                <Bookmark size={26} />
+                <h2>No saved books yet</h2>
+                <p>Save a book while browsing to find it here.</p>
+                <button onClick={() => setActiveTab('browse')}>Browse Books</button>
+              </div>
+            ) : savedBooks.books.map(book => (
+              <article className="saved-book-row" key={book.id}>
+                <div><h2>{book.title}</h2><p>{book.author} · {book.genre || 'General'}</p></div>
+                <button disabled={savedBooks.pending.includes(book.id)} onClick={() => void savedBooks.toggle(book)}>Remove</button>
+              </article>
+            ))}
+          </section>
         ) : activeTab === 'my-rentals' && isAuthenticated ? (
           <MyRentalsView />
         ) : activeTab === 'dashboard' && isAuthenticated && user?.role === 'library_owner' ? (
@@ -205,6 +230,7 @@ const AppContent: React.FC = () => {
             <LibraryHero />
 
             <ReaderDiscoveryView
+              savedBooks={savedBooks}
               onRentSuccess={() => {
                 // Switch reader to their My Rentals view after placing an order!
                 setActiveTab('my-rentals');

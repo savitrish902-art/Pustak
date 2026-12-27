@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 from app.api.v1.endpoints import auth, libraries, books, inventory, rentals, deliveries, notifications, payments
+from app.api.v1.endpoints import saved_books
 
 api_router = APIRouter()
 
@@ -22,3 +23,4 @@ api_router.include_router(rentals.router)
 api_router.include_router(deliveries.router)
 api_router.include_router(notifications.router)
 api_router.include_router(payments.router)
+api_router.include_router(saved_books.router)

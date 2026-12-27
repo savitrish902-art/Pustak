@@ -4,14 +4,17 @@ import { BookDiscoveryCard } from './BookDiscoveryCard';
 import { RentalCheckoutModal } from '../rental/RentalCheckoutModal';
 import { RentalOrder } from '../../types/rental';
 import { useAuth } from '../../context/AuthContext';
+import type { useSavedBooks } from '../../hooks/useSavedBooks';
 import { Search, MapPin, SlidersHorizontal, Loader2, BookOpen, X } from 'lucide-react';
 
 interface ReaderDiscoveryViewProps {
+  savedBooks: ReturnType<typeof useSavedBooks>;
   onRentSuccess?: (order: RentalOrder) => void;
   onRequireAuth?: () => void;
 }
 
 export const ReaderDiscoveryView: React.FC<ReaderDiscoveryViewProps> = ({
+  savedBooks,
   onRentSuccess,
   onRequireAuth,
 }) => {
@@ -147,6 +150,7 @@ export const ReaderDiscoveryView: React.FC<ReaderDiscoveryViewProps> = ({
         </div>
         {locationMessage && <p className="location-message" role="status">{locationMessage}</p>}
       </div>
+      {savedBooks.error && <p role="alert" className="location-message">{savedBooks.error}</p>}
       {checkoutMessage && <div className="location-message" role="status">
         {checkoutMessage} <button onClick={() => setCheckoutMessage('')}>Dismiss</button>
       </div>}
@@ -195,6 +199,10 @@ export const ReaderDiscoveryView: React.FC<ReaderDiscoveryViewProps> = ({
             <BookDiscoveryCard
               key={item.book.id}
               item={item}
+              canSave={user?.role === 'reader'}
+              saved={savedBooks.books.some(book => book.id === item.book.id)}
+              saving={savedBooks.pending.includes(item.book.id) || savedBooks.loading}
+              onSave={() => void savedBooks.toggle(item.book)}
               onSelect={(selected) => {
                 setPreviewBook(selected);
               }}

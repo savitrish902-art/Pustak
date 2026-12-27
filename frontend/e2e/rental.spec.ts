@@ -53,6 +53,13 @@ test('reader, library and courier complete a rental and return', async ({ browse
     const ownerPage = await ownerContext.newPage();
     const courierPage = await courierContext.newPage();
     await login(readerPage, users[1].email);
+    await readerPage.getByRole('button', { name: 'Save Browser Test Book to reading list' }).click();
+    await readerPage.getByRole('button', { name: 'Reading List', exact: true }).click();
+    await expect(readerPage.getByRole('heading', { name: 'Your reading list' })).toBeVisible();
+    await expect(readerPage.getByRole('heading', { name: 'Browser Test Book' })).toBeVisible();
+    await readerPage.getByRole('button', { name: 'Remove', exact: true }).click();
+    await expect(readerPage.getByText('No saved books yet')).toBeVisible();
+    await readerPage.getByRole('button', { name: 'Browse Books' }).first().click();
     await readerPage.getByRole('button', { name: 'Rent This Book' }).click();
     await readerPage.getByRole('button', { name: 'Select & Rent' }).click();
     await expect(readerPage.getByText('Rent Book Checkout')).toBeVisible();

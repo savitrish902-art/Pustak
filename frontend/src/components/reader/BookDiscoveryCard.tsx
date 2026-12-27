@@ -1,13 +1,17 @@
 import React from 'react';
 import { BookDiscoveryItem } from '../../services/bookService';
-import { MapPin, ArrowRight } from 'lucide-react';
+import { MapPin, ArrowRight, Bookmark } from 'lucide-react';
 
 interface BookDiscoveryCardProps {
   item: BookDiscoveryItem;
   onSelect: (item: BookDiscoveryItem) => void;
+  canSave?: boolean;
+  saved?: boolean;
+  saving?: boolean;
+  onSave?: () => void;
 }
 
-export const BookDiscoveryCard: React.FC<BookDiscoveryCardProps> = ({ item, onSelect }) => {
+export const BookDiscoveryCard: React.FC<BookDiscoveryCardProps> = ({ item, onSelect, canSave, saved, saving, onSave }) => {
   const { book, closest_distance_km, min_rental_price_per_day, min_security_deposit, total_available_copies_nearby, nearby_libraries } = item;
   const closestLib = nearby_libraries[0];
   const covers = ['violet', 'clay', 'indigo', 'ochre'];
@@ -16,6 +20,10 @@ export const BookDiscoveryCard: React.FC<BookDiscoveryCardProps> = ({ item, onSe
   return (
     <article className={`book-card cover-${cover}`}>
       <div className="book-cover-stage">
+        {canSave && <button className="save-book-button" aria-label={`${saved ? 'Remove' : 'Save'} ${book.title} ${saved ? 'from' : 'to'} reading list`}
+          aria-pressed={!!saved} disabled={saving} onClick={onSave}>
+          <Bookmark size={18} fill={saved ? 'currentColor' : 'none'} />
+        </button>}
         {book.cover_image_url ? (
           <img src={book.cover_image_url} alt={book.title} style={styles.coverImg} />
         ) : (

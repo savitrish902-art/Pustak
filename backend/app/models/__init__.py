@@ -9,6 +9,7 @@ from app.models.notification import Notification
 from app.models.password_reset import PasswordReset
 from app.models.email_verification import EmailVerification
 from app.models.payment_order import PaymentOrder
+from app.models.saved_book import SavedBook
 
 __all__ = [
     "User",

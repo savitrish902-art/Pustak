@@ -183,6 +183,24 @@ button:not(:disabled):hover { filter: brightness(.96); }
   background-image: radial-gradient(#ffffff50 1px, transparent 1px);
   background-size: 9px 9px;
 }
+.save-book-button {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #d5c5ec;
+  border-radius: 12px;
+  color: #563783;
+  background: #fffaff;
+}
+.save-book-button[aria-pressed="true"] { background: #6542a6; color: white; }
+.reading-list { display: grid; gap: 14px; }
+.reading-list > h1, .saved-book-row h2 { font-family: Georgia, serif; color: #34244d; }
+.saved-book-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 18px; border: 1px solid #e2d9ee; border-radius: 16px; background: #fffaff; }
+.saved-book-row button { border: 1px solid #d5c5ec; border-radius: 9px; padding: 7px 12px; background: #eae0fa; color: #563783; }
 .cover-violet { --stage: #e5daf8; --cover: #6945a1; --ink: #f4dcbb; }
 .cover-clay { --stage: #f8ded4; --cover: #b84f43; --ink: #f7dfb8; }
 .cover-indigo { --stage: #dce3f9; --cover: #465aa0; --ink: #f2d9b5; }
