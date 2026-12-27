@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 340">
+<rect width="240" height="340" rx="5" fill="#54338d"/>
+<rect x="12" y="12" width="216" height="316" rx="2" fill="none" stroke="#fff1d8" opacity=".55"/>
+<path d="M22 24h196M22 310h196" stroke="#fff1d8" opacity=".6"/>
+<text x="120" y="53" text-anchor="middle" font-family="Georgia,serif" font-size="21" fill="#fff1d8">River of Stories</text>
+<g transform="translate(0 34)"><path d="M18 194 74 112 115 165 156 105 222 194Z" fill="#d4b9fa"/><path d="m42 159 32-47 25 34-23-10Z" fill="#fff1d8"/><circle cx="180" cy="120" r="17" fill="#f39a7b"/></g>
+<path d="M30 257h180" stroke="#fff1d8" opacity=".55"/>
+<text x="120" y="283" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#fff1d8">Leela Shah</text>
+<text x="120" y="302" text-anchor="middle" font-family="sans-serif" font-size="8" letter-spacing="2" fill="#fff1d8">PUSTAK DEMO</text>
+</svg>

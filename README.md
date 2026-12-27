@@ -79,6 +79,12 @@ npm run dev
 ```
 Frontend runs at: `http://localhost:5173`
 
+## Local demo catalog
+
+The optional demo adds 16 fictional books with original illustrated covers, four approved Delhi-area libraries, inventory and local reader, owner and courier accounts. Demo records are clearly labeled and should not be used as real listings.
+
+From the backend directory with the Python environment activated, run `python generate_demo_covers.py` to regenerate the included artwork if needed. Run `python seed_demo.py` to preview the plan and `python seed_demo.py --apply` to add it to the existing local SQLite development database. The command backs up the database to the ignored `backend/backups` directory first. It refuses remote databases and production settings. It prints a random password only for newly created demo accounts. Reruns preserve existing accounts and records.
+
 ## Automated checks
 
 From `backend`, run `python -m pytest -q`. The test setup always uses a temporary SQLite database, even if `DATABASE_URL` points to your local database. From `frontend`, run `npm ci` and `npm run build`. GitHub Actions runs both checks on pushes to `main` and pull requests.

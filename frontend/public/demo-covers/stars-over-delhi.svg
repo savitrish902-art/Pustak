@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 340">
+<rect width="240" height="340" rx="5" fill="#793d76"/>
+<rect x="12" y="12" width="216" height="316" rx="2" fill="none" stroke="#fff1df" opacity=".55"/>
+<path d="M22 24h196M22 310h196" stroke="#fff1df" opacity=".6"/>
+<text x="120" y="53" text-anchor="middle" font-family="Georgia,serif" font-size="21" fill="#fff1df">Stars Over Delhi</text>
+<g transform="translate(0 34)"><path d="M120 205v-75m0 51q-45-5-48-42 38 1 48 42m0-17q38-6 43-39-33 1-43 39" stroke="#dda5d4" stroke-width="5" fill="#dda5d4"/><circle cx="120" cy="124" r="14" fill="#f4b96f"/></g>
+<path d="M30 257h180" stroke="#fff1df" opacity=".55"/>
+<text x="120" y="283" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#fff1df">Kabir Rao</text>
+<text x="120" y="302" text-anchor="middle" font-family="sans-serif" font-size="8" letter-spacing="2" fill="#fff1df">PUSTAK DEMO</text>
+</svg>
