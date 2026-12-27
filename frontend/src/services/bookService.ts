@@ -29,7 +29,8 @@ export const bookService = {
     longitude: number,
     radiusKm: number = 10.0,
     query?: string,
-    availableOnly: boolean = true
+    availableOnly: boolean = true,
+    sort: 'distance' | 'price' | 'title' = 'distance'
   ): Promise<BookDiscoveryItem[]> {
     const response = await api.get<BookDiscoveryItem[]>('/books/discover', {
       params: {
@@ -38,6 +39,7 @@ export const bookService = {
         radius_km: radiusKm,
         query: query || undefined,
         available_only: availableOnly,
+        sort,
       },
     });
     return response.data;

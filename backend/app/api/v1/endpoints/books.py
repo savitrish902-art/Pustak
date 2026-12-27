@@ -1,4 +1,4 @@
-from typing import List, Optional, Dict
+from typing import List, Optional, Dict, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import or_
@@ -28,6 +28,7 @@ def discover_nearby_books(
     radius_km: float = Query(10.0, gt=0, le=100.0, description="Search radius in kilometers"),
     query: Optional[str] = Query(None, max_length=100, description="Search keyword (title, author, or genre)"),
     available_only: bool = Query(True, description="Only show books with available copies for rent"),
+    sort: Literal["distance", "price", "title"] = Query("distance"),
     db: Session = Depends(get_db),
 ):
     """
@@ -122,7 +123,12 @@ def discover_nearby_books(
         )
 
     # Sort books by closest distance ascending
-    results.sort(key=lambda x: (x.closest_distance_km, x.book.title.casefold(), x.book.id))
+    if sort == "price":
+        results.sort(key=lambda x: (x.min_rental_price_per_day, x.closest_distance_km, x.book.id))
+    elif sort == "title":
+        results.sort(key=lambda x: (x.book.title.casefold(), x.book.id))
+    else:
+        results.sort(key=lambda x: (x.closest_distance_km, x.book.title.casefold(), x.book.id))
     return results
 
 

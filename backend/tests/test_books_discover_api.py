@@ -145,3 +145,13 @@ def test_discover_nearby_books():
     # Sapiens is closer (~2.4 km) than Deep Work (~21 km), so Sapiens must be first
     assert results_30km[0]["book"]["title"] == "Sapiens"
     assert results_30km[1]["book"]["title"] == "Deep Work"
+
+    for sort, expected in [("title", ["Deep Work", "Sapiens"]), ("price", ["Sapiens", "Deep Work"])]:
+        response = client.get("/api/v1/books/discover", params={
+            "latitude": 28.6129, "longitude": 77.2295, "radius_km": 30, "sort": sort,
+        })
+        assert response.status_code == 200
+        assert [item["book"]["title"] for item in response.json()] == expected
+    assert client.get("/api/v1/books/discover", params={
+        "latitude": 28.6129, "longitude": 77.2295, "sort": "invalid",
+    }).status_code == 422

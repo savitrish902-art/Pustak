@@ -24,6 +24,7 @@ export const ReaderDiscoveryView: React.FC<ReaderDiscoveryViewProps> = ({
   const requestId = useRef(0);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [radiusKm, setRadiusKm] = useState<number>(10);
+  const [sort, setSort] = useState<'distance' | 'price' | 'title'>('distance');
   const [latitude, setLatitude] = useState<number>(user?.latitude ?? 28.6139);
   const [longitude, setLongitude] = useState<number>(user?.longitude ?? 77.2090);
 
@@ -44,7 +45,8 @@ export const ReaderDiscoveryView: React.FC<ReaderDiscoveryViewProps> = ({
         longitude,
         radiusKm,
         searchQuery || undefined,
-        true
+        true,
+        sort
       );
       if (currentRequest === requestId.current) setBooks(data);
     } catch {
@@ -57,7 +59,7 @@ export const ReaderDiscoveryView: React.FC<ReaderDiscoveryViewProps> = ({
   useEffect(() => {
     fetchNearbyBooks();
     return () => { requestId.current++; };
-  }, [radiusKm, latitude, longitude]);
+  }, [radiusKm, latitude, longitude, sort]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -154,7 +156,16 @@ export const ReaderDiscoveryView: React.FC<ReaderDiscoveryViewProps> = ({
         <h2 className="results-title">
           Available in Nearby Libraries ({books.length} {books.length === 1 ? 'book' : 'books'})
         </h2>
-        <span style={styles.radiusNotice}>Within {radiusKm} km of your location</span>
+        <div className="results-options">
+          <span style={styles.radiusNotice}>Within {radiusKm} km of your location</span>
+          <label>Sort by
+            <select value={sort} onChange={e => setSort(e.target.value as typeof sort)}>
+              <option value="distance">Nearest</option>
+              <option value="price">Lowest price</option>
+              <option value="title">Title</option>
+            </select>
+          </label>
+        </div>
       </div>
 
       {/* Grid or Empty State */}

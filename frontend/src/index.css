@@ -144,6 +144,9 @@ button:not(:disabled):hover { filter: brightness(.96); }
   gap: 20px;
 }
 .results-title { color: #34244d; font: 600 clamp(1.35rem, 2.2vw, 1.8rem) Georgia, serif; }
+.results-options, .results-options label { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+.results-options label { font-size: .85rem; color: #655a73; }
+.results-options select { border: 1px solid #d5c5ec; border-radius: 9px; padding: 6px 9px; color: #563783; background: #fffaff; }
 .empty-library {
   display: flex;
   flex-direction: column;
